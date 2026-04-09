@@ -1,0 +1,1735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Influence — Campaign Tracker</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&family=DM+Mono:wght@400;500&display=swap');
+:root{--bg:#0d0d0f;--bg2:#141416;--bg3:#1a1a1e;--bg4:#222228;--border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.12);--text:#f0f0f2;--text2:#8b8b96;--text3:#55555e;--accent:#7c6af7;--accent2:#9d8fff;--accent-bg:rgba(124,106,247,0.12);--accent-border:rgba(124,106,247,0.3);--green:#4ade80;--green-bg:rgba(74,222,128,0.1);--red:#f87171;--red-bg:rgba(248,113,113,0.1);--amber:#fbbf24;--amber-bg:rgba(251,191,36,0.1);--teal:#2dd4bf;--teal-bg:rgba(45,212,191,0.1);--pink:#f472b6;--pink-bg:rgba(244,114,182,0.1);--r:8px;--r2:12px;--r3:16px;--font:'DM Sans',sans-serif;--mono:'DM Mono',monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;font-size:14px;line-height:1.5}
+.app{display:flex;height:100vh;overflow:hidden}
+.sidebar{width:224px;min-width:224px;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.main{flex:1;overflow-y:auto;background:var(--bg)}
+.sidebar-logo{padding:20px 16px 16px;border-bottom:1px solid var(--border)}
+.logo-mark{font-size:18px;font-weight:600;letter-spacing:-0.5px;color:var(--text)}
+.logo-mark span{color:var(--accent2)}
+.logo-sub{font-size:11px;color:var(--text3);margin-top:1px;font-family:var(--mono)}
+.sidebar-nav{padding:8px;border-bottom:1px solid var(--border)}
+.nav-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:var(--r);cursor:pointer;font-size:13px;color:var(--text2);transition:all .15s;margin-bottom:1px;border:1px solid transparent}
+.nav-item:hover{background:var(--bg3);color:var(--text)}
+.nav-item.active{background:var(--accent-bg);color:var(--accent2);border-color:var(--accent-border)}
+.nav-item svg{width:15px;height:15px;flex-shrink:0}
+.sidebar-section-label{font-size:10px;font-weight:600;letter-spacing:.08em;color:var(--text3);padding:12px 10px 4px;text-transform:uppercase;font-family:var(--mono)}
+.sidebar-influencers{flex:1;overflow-y:auto;padding:8px}
+.inf-item{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:var(--r);cursor:pointer;transition:all .15s;margin-bottom:1px}
+.inf-item:hover{background:var(--bg3)}
+.inf-item.active{background:var(--bg4)}
+.inf-avatar{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;flex-shrink:0}
+.inf-meta{flex:1;min-width:0}
+.inf-name{font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inf-brand{font-size:11px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sidebar-bottom{padding:12px;border-top:1px solid var(--border)}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:var(--r);font-family:var(--font);font-size:13px;font-weight:500;cursor:pointer;border:1px solid var(--border2);background:var(--bg3);color:var(--text);transition:all .15s;white-space:nowrap;text-decoration:none}
+.btn:hover{background:var(--bg4)}
+.btn.primary{background:var(--accent);border-color:transparent;color:#fff}
+.btn.primary:hover{background:var(--accent2)}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--text2)}
+.btn.ghost:hover{background:var(--bg3);color:var(--text)}
+.btn.danger{color:var(--red);border-color:rgba(248,113,113,0.2)}
+.btn.danger:hover{background:var(--red-bg)}
+.btn.success{background:var(--green-bg);border-color:rgba(74,222,128,0.25);color:var(--green)}
+.btn.sm{padding:4px 10px;font-size:12px}
+.btn.full{width:100%;justify-content:center}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn svg{width:14px;height:14px}
+.page-header{padding:24px 32px 18px;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.page-title{font-size:22px;font-weight:600;letter-spacing:-.5px}
+.page-sub{font-size:13px;color:var(--text2);margin-top:3px}
+.page-body{padding:24px 32px}
+.metric-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:24px}
+.metric-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);padding:16px}
+.metric-label{font-size:11px;color:var(--text2);font-family:var(--mono);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px}
+.metric-value{font-size:26px;font-weight:600;letter-spacing:-1px;line-height:1}
+.metric-sub{font-size:11px;color:var(--text3);margin-top:5px}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);overflow:hidden;margin-bottom:16px}
+.card-header{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.card-title{font-size:13px;font-weight:600}
+.card-body{padding:18px}
+.tab-bar{display:flex;gap:2px;padding:4px;background:var(--bg2);border-radius:var(--r);width:fit-content;margin-bottom:20px}
+.tab{padding:6px 14px;border-radius:6px;font-size:13px;cursor:pointer;color:var(--text2);transition:all .15s;font-weight:500}
+.tab:hover{color:var(--text)}
+.tab.active{background:var(--bg4);color:var(--text)}
+.content-row{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);padding:14px 16px;margin-bottom:10px;transition:border-color .15s}
+.content-row:hover{border-color:var(--border2)}
+.content-row-top{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.platform-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:20px;font-size:11px;font-weight:600;font-family:var(--mono)}
+.platform-badge.YouTube{background:rgba(255,80,80,.15);color:#ff6b6b;border:1px solid rgba(255,80,80,.25)}
+.platform-badge.Instagram{background:rgba(244,114,182,.15);color:var(--pink);border:1px solid rgba(244,114,182,.25)}
+.platform-badge.TikTok{background:rgba(45,212,191,.15);color:var(--teal);border:1px solid rgba(45,212,191,.25)}
+.platform-badge.Facebook{background:rgba(96,165,250,.15);color:#60a5fa;border:1px solid rgba(96,165,250,.25)}
+.content-url{font-size:12px;color:var(--accent2);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:none}
+.content-url:hover{text-decoration:underline}
+.stat-chips{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.stat-chip{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--text2);font-family:var(--mono)}
+.stat-chip strong{color:var(--text);font-weight:500}
+.growth-chip{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:20px;font-size:11px;font-weight:600;font-family:var(--mono)}
+.tag{display:inline-block;border-radius:20px;padding:2px 8px;font-size:11px;margin:2px}
+.tag.covered{background:rgba(74,222,128,.12);border:1px solid rgba(74,222,128,.25);color:var(--green)}
+.tag.outstanding{background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.25);color:var(--red)}
+.tag.neutral{background:var(--bg4);border:1px solid var(--border);color:var(--text2)}
+.form-group{margin-bottom:14px}
+.form-label{font-size:12px;color:var(--text2);margin-bottom:5px;display:block;font-weight:500}
+.form-hint{font-size:11px;color:var(--text3);margin-top:3px}
+.form-input{width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--r);padding:8px 11px;font-family:var(--font);font-size:13px;color:var(--text);outline:none;transition:border-color .15s}
+.form-input:focus{border-color:var(--accent)}
+.form-input::placeholder{color:var(--text3)}
+select.form-input option{background:var(--bg3)}
+textarea.form-input{resize:vertical}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.three-col{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(4px);z-index:1000;display:flex;align-items:flex-start;justify-content:center;padding:40px 20px;overflow-y:auto;overflow-x:visible}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--r3);width:100%;max-width:560px;padding:24px;position:relative;overflow:visible}
+.modal h3{font-size:16px;font-weight:600;margin-bottom:20px;letter-spacing:-.3px}
+.modal-footer{display:flex;justify-content:flex-end;gap:8px;margin-top:20px;padding-top:16px;border-top:1px solid var(--border)}
+.modal-close{position:absolute;top:16px;right:16px;background:none;border:none;cursor:pointer;color:var(--text3);padding:4px;border-radius:var(--r);font-size:16px}
+.modal-close:hover{color:var(--text);background:var(--bg3)}
+.status-bar{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:var(--r);font-size:12px;margin-bottom:16px}
+.status-bar.info{background:var(--accent-bg);border:1px solid var(--accent-border);color:var(--accent2)}
+.status-bar.success{background:var(--green-bg);border:1px solid rgba(74,222,128,.25);color:var(--green)}
+.status-bar.warning{background:var(--amber-bg);border:1px solid rgba(251,191,36,.25);color:var(--amber)}
+.status-bar.error{background:var(--red-bg);border:1px solid rgba(248,113,113,.25);color:var(--red)}
+.chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px}
+.chart-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);padding:16px}
+.chart-title{font-size:12px;font-weight:600;color:var(--text2);font-family:var(--mono);text-transform:uppercase;letter-spacing:.05em;margin-bottom:14px}
+.chart-wrap{position:relative;height:180px}
+.settings-section{margin-bottom:28px}
+.settings-title{font-size:14px;font-weight:600;margin-bottom:4px}
+.settings-desc{font-size:13px;color:var(--text2);margin-bottom:16px;line-height:1.6}
+.settings-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);overflow:hidden}
+.settings-row{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:16px}
+.settings-row:last-child{border-bottom:none}
+.settings-row-label{font-size:13px;font-weight:500}
+.settings-row-desc{font-size:12px;color:var(--text3);margin-top:1px}
+.settings-row-right{flex-shrink:0;display:flex;align-items:center;gap:8px}
+/* Accordion */
+.accordion{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);margin-bottom:12px;overflow:hidden}
+.accordion-header{padding:16px 18px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:600;transition:background .15s}
+.accordion-header:hover{background:var(--bg3)}
+.accordion-arrow{transition:transform .2s;font-size:12px;color:var(--text3)}
+.accordion-body{padding:0 18px;max-height:0;overflow:hidden;transition:max-height .3s ease,padding .3s ease}
+.accordion-body.open{max-height:2000px;padding:0 18px 18px}
+.guide-step{display:flex;gap:14px;padding:14px 0;border-bottom:1px solid var(--border)}
+.guide-step:last-child{border-bottom:none}
+.step-num{width:28px;height:28px;border-radius:50%;background:var(--accent-bg);border:1px solid var(--accent-border);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--accent2);flex-shrink:0;font-family:var(--mono)}
+.step-content{flex:1}
+.step-title{font-size:13px;font-weight:600;margin-bottom:4px}
+.step-desc{font-size:12px;color:var(--text2);line-height:1.6}
+.code-block{background:var(--bg);border:1px solid var(--border2);border-radius:var(--r);padding:10px 12px;font-family:var(--mono);font-size:11px;color:var(--teal);margin-top:8px;word-break:break-all;white-space:pre-wrap;line-height:1.5}
+.inf-overview-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin-bottom:24px}
+.inf-overview-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);padding:16px;cursor:pointer;transition:border-color .15s}
+.inf-overview-card:hover{border-color:var(--border2)}
+.inf-card-header{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.inf-card-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.inf-mini-stat{text-align:center}
+.inf-mini-label{font-size:10px;color:var(--text3);font-family:var(--mono);text-transform:uppercase}
+.inf-mini-val{font-size:16px;font-weight:600;margin-top:2px}
+.amp-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);font-size:13px}
+.amp-row:last-child{border-bottom:none}
+.sync-dot{width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block;margin-right:5px}
+.sync-dot.off{background:var(--text3)}
+.sync-dot.syncing{background:var(--amber);animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.empty-state{padding:48px 20px;text-align:center;color:var(--text3)}
+.empty-title{font-size:15px;font-weight:500;color:var(--text2);margin-bottom:6px}
+.empty-desc{font-size:13px}
+.snapshot-table{width:100%;border-collapse:collapse;font-size:12px;font-family:var(--mono)}
+.snapshot-table th{text-align:left;padding:6px 10px;color:var(--text3);font-weight:500;border-bottom:1px solid var(--border);font-size:11px}
+.snapshot-table td{padding:7px 10px;border-bottom:1px solid var(--border);color:var(--text)}
+.snapshot-table tr:last-child td{border-bottom:none}
+.snapshot-table tr:hover td{background:var(--bg3)}
+#toast{position:fixed;bottom:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:8px}
+.toast-item{background:var(--bg3);border:1px solid var(--border2);border-radius:var(--r2);padding:10px 16px;font-size:13px;color:var(--text);animation:slideIn .2s ease;max-width:320px}
+.toast-item.success{border-color:rgba(74,222,128,.3);color:var(--green)}
+.toast-item.error{border-color:rgba(248,113,113,.3);color:var(--red)}
+@keyframes slideIn{from{transform:translateX(20px);opacity:0}to{transform:translateX(0);opacity:1}}
+.sku-row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.sku-row .form-input{flex:1}
+.gdpr-blur{filter:blur(4px);transition:filter .2s;user-select:none;cursor:pointer}
+.gdpr-blur:hover{filter:blur(3px)}
+.gdpr-overlay{position:relative;display:inline-block;width:100%}
+.private-field{display:flex;align-items:center;gap:8px}
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:4px}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-mark">influ<span>ence</span></div>
+      <div class="logo-sub">campaign tracker</div>
+    </div>
+    <div class="sidebar-nav">
+      <div class="nav-item active" onclick="showPage('overview')" id="nav-overview">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="6" height="6" rx="1"/><rect x="9" y="1" width="6" height="6" rx="1"/><rect x="1" y="9" width="6" height="6" rx="1"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg>
+        Overview
+      </div>
+      <div class="nav-item" onclick="showPage('settings')" id="nav-settings">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="2.5"/><path d="M8 1.5v1M8 13.5v1M1.5 8h1M13.5 8h1M3.2 3.2l.7.7M12.1 12.1l.7.7M12.8 3.2l-.7.7M3.9 12.1l-.7.7"/></svg>
+        Settings
+      </div>
+      <div class="nav-item" onclick="showPage('guide')" id="nav-guide">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 1a7 7 0 100 14A7 7 0 008 1z"/><path d="M8 7v4M8 5h.01"/></svg>
+        Setup guide
+      </div>
+    </div>
+    <div style="padding:8px 10px 2px"><div class="sidebar-section-label">Influencers</div></div>
+    <div class="sidebar-influencers" id="sidebarInfluencers"></div>
+    <div class="sidebar-bottom">
+      <button class="btn primary full" onclick="openModal('addInfluencer')">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2v12M2 8h12"/></svg>
+        Add influencer
+      </button>
+    </div>
+  </div>
+  <div class="main" id="mainArea"></div>
+</div>
+<div id="modalContainer" style="display:none"></div>
+<div id="toast"></div>
+
+<script>
+// ─── STATE ────────────────────────────────────────────────────────────────────
+let state = {
+  influencers: [],
+  selectedId: null,
+  settings: { sheetsUrl:'', youtubeApiKey:'', apifyToken:'', sheetsSyncEnabled:false },
+  gdprDontRemind: false
+};
+
+const AC = [
+  {bg:'rgba(124,106,247,.2)',tx:'#9d8fff'},
+  {bg:'rgba(74,222,128,.2)',tx:'#4ade80'},
+  {bg:'rgba(244,114,182,.2)',tx:'#f472b6'},
+  {bg:'rgba(45,212,191,.2)',tx:'#2dd4bf'},
+  {bg:'rgba(251,191,36,.2)',tx:'#fbbf24'},
+  {bg:'rgba(248,113,113,.2)',tx:'#f87171'},
+  {bg:'rgba(96,165,250,.2)',tx:'#60a5fa'},
+];
+// ─── PRODUCT DATABASE (from products_export_1.csv) ───────────────────────────
+const PRODUCT_DB = {"BI20-2":{"title":"Hyundai 2Ah Li-Ion Replacement Battery for 2nd Generation 20v Range","price":25.0},"BI20-2/C20-2":{"title":"Hyundai 2Ah Li-Ion Battery and 2A Charger Kit for 2nd Generation 20v Range","price":40.0},"BI20-4":{"title":"Hyundai 20V 4Ah Li-ion Replacement Battery for 2nd Generation 20v Range","price":40.0},"BI20-4/C20-2":{"title":"Hyundai 4Ah Li-Ion Battery and 2A Charger Kit for 2nd Generation 20v Range","price":55.0},"C20-2":{"title":"Hyundai 20V  2A Charger for 2nd Generation  20V Garden and Power Tools","price":19.99},"C20-4":{"title":"Hyundai 20V 4A Quick Charger for 2nd Generation 20V Garden and Power Tools","price":29.99},"CBB5830-1":{"title":"HYUNDAI CBB5830-1 Protective Carry/Shoulder Bag For HPS300 and HPS600 Portable Power Stations","price":25.0},"DD20S-40TT UK":{"title":"Hyundai 20V 40Nm Cordless Driver Drill, 2Ah Battery and Charger, 2-Speed, LED Light, 13 mm Chuck","price":44.79},"DHY11KSE":{"title":"Hyundai 8.8kW / 11kVA Three Phase, 400v / 230v Diesel Generator, 1500rpm Water-cooled Slow Running Genset, Silenced Canopy","price":5999.99},"DHY11KSEm":{"title":"Hyundai 11kW / 13.75kVA* Single Phase, 230v Diesel Generator, 1500rpm Water-cooled Slow Running Genset, Silenced Canopy","price":6499.99},"DHY12500SE":{"title":"Hyundai 10kW / 12.5kVA* Diesel Standby Generator, 230v Single Phase Output, 3000rpm, Quiet Silenced Canopy","price":3750.0},"DHY125KSE":{"title":"Hyundai 100kW / 125kVA* Three Phase, 400v /230v Diesel Generator, 1500rpm Water-cooled Slow Running Genset, Silenced Canopy","price":13198.99},"DHY14000RVi":{"title":"Hyundai Diesel 14kW Underslung Vehicle Mounted RVi Generator, Pure Sine Wave Output, Includes Fitting & Panel","price":12999.99},"DHY14KSE":{"title":"Hyundai 11.2kW / 14kVA Three Phase, 400v / 230v Diesel Generator, 1500rpm Water-cooled Slow Running Genset, Silenced Canopy","price":6499.99},"DHY18COM-1":{"title":"Hyundai 17kW / 20.4kVA* Compact Diesel Generator, Slow-running 1500rpm, 230v Single Phase Genset with Silenced Canopy","price":5799.99},"DHY18KSEm":{"title":"Hyundai 18kW / 22.5kVA* Single Phase, 230v Diesel Generator, 1500rpm Water-cooled Slow Running Genset ,Silenced Canopy","price":7499.99},"DHY22KSE":{"title":"Hyundai 18kW / 22kVA Three Phase, 400v / 230v Diesel Generator, 1500rpm Water-cooled Slow Running Genset, Silenced Canopy","price":7499.99},"DHY22KSEm":{"title":"Hyundai 22kW / 27.5kVA* Single Phase, 230v Diesel Generator, 1500rpm Water-cooled Slow Running Genset ,Silenced Canopy","price":8499.99},"DHY28KSE":{"title":"Hyundai 28kVA Diesel Generator Three Phase DHY28KSE","price":8499.99},"DHY28KSEm":{"title":"Hyundai 28kW / 35kVA* Single Phase, 230v Diesel Generator, 1500rpm Water-cooled Slow Running Genset, Silenced Canopy","price":8999.99},"DHY34KSE":{"title":"Hyundai 27.5kW/34kVA Three Phase Diesel Generator","price":8999.99},"DHY45KSE":{"title":"Hyundai 35kW / 45kVA Three Phase 400v / 230v Diesel Generator, 1500rpm Water-cooled Slow Runnning Genset,Silenced Canopy","price":9499.99},"DHY50E":{"title":"Hyundai 50mm 2''Diesel Water Pump, 33m Total Head, 8m Lift, 600L/min Flow Rate, 6hp, 221cc| DHY50E","price":599.99},"DHY6000SE":{"title":"Hyundai 5.2kW / 6.5kVA* Diesel Generator, 3000rpm, 230v Single Phase Output, Silenced Standby Genset","price":1250.0},"DHY65KSE":{"title":"Hyundai 52.8kW / 60kVA* Three Phase, 400v / 230v Diesel Generator, 1500rpm Water-cooled Slow Running Genset, Silenced Canopy| DHY65KSE","price":10639.99},"DHY8000SELR":{"title":"Hyundai 5.8kW / 7.5kVA* Silenced Diesel Generator, 3000rpm, Long Running Standby, 230v Single Phase Output","price":1350.0},"DHY8000SELR-T":{"title":"Hyundai 5.8kW / 7.5kVA* Diesel Generator, Multi-phase 230v & 400v, Max Power Three Phase / Single Phase, Long Run Tank","price":1450.0},"DHY80E":{"title":"Hyundai 80mm 3\" 296cc Diesel Clean Water Pump, 25m Head, 6m Lift, 1000L/min Flow Rate","price":599.99},"DHY85KSE":{"title":"Hyundai 68kW / 85kVa* Three Phase, 400v / 230v Diesel Generator. 1500rpm Water-cooled Slow Running Genset, Silenced Canopy","price":11329.99},"DHY9KSEm":{"title":"Hyundai 9kW / 11.25kVA* Silenced Diesel Generator, Slow Running, 1500rpm water-cooled, Single Phase 230v Genset","price":5999.99},"DHYC50LE":{"title":"Hyundai 50mm 2\" Diesel Chemical Water Pump, 35m Total Head, 7m Lift, 533L/min Flow Rate, 6hp, 296cc","price":629.99},"DHYT80E":{"title":"Hyundai 80mm 3\" Electric Start Open Frame Diesel Trash Water Pump, 25m Total Head, 6m Lift, 880min Flow Rate, 6hp, 296cc","price":649.99},"GBR-901-2":{"title":"Pair Of Folding Aluminium Loading Ramps 225cm Length x 28cm Wide, Capacity Up To 340kg","price":179.99},"H60":{"title":"Hyundai H60 60W Portable and Foldable Solar Charger With USB and DC Connectivity","price":249.99},"HD20S-50TT UK":{"title":"Hyundai 20V 50Nm Cordless Hammer Drill, 2-Speed, 13 mm Chuck LED Light","price":58.85},"HPS-1100":{"title":"Hyundai 2000W Portable Power Station","price":1079.99},"HPS-300":{"title":"Hyundai 600W Portable Power Station","price":579.99},"HPS-600":{"title":"Hyundai 1000W / 1kW Portable Power Station","price":769.99},"HY100":{"title":"Hyundai 100mm 4\" Petrol Clean Water Pump, 20m Total Head, 7m Lift, 1250L/min Flow Rate| HY100","price":349.99},"HY10000LEk-2":{"title":"Hyundai 8kW / 10kVA* Petrol Open Frame Site Generator, Recoil and Electric Start","price":749.99},"HY1000Si":{"title":"Hyundai 1000W / 1kW Petrol Inverter Generator, Pure Sine Wave Output, Portable, Lightweight & Style, Low Noise","price":349.99},"HY125DKH":{"title":"Hyundai 125,000BTU / 37kW Diesel or Kerosene Space Heater, 900m3 Coverage, Thermostat","price":259.99},"HY140200PES":{"title":"Hyundai 14hp 200L Petrol Belt Driven Air Compressor 29CFM 145psi","price":1099.99},"HY145HPW-1":{"title":"Hyundai 2100psi 145bar Hot Pressure Washer, 80\u00b0C 2.3kW Power Jet Washer","price":699.99},"HY150HPW-1":{"title":"Hyundai 2170PSI 150bar Hot Pressure Washer 110\u00b0C 2.8kW Power Jet Washer, Axial Cylinder Pump","price":1999.0},"HY155HPW-1":{"title":"Hyundai 2610psi 180bar Hot Pressure Washer, 110\u00b0C 2.8kW Commercial Triplex Power Jet Washer","price":2499.0},"HY2000Si":{"title":"Hyundai 2000W / 2kW Petrol Inverter Generator, Pure Sine Wave Output, Portable Lightweight & Suitcase Style, Low Noise","price":449.99},"HY20CB":{"title":"Hyundai 20V Cordless Leaf Blower, 200Km/h Air Speed, 2Ah Li-Ion Battery and Charger","price":50.99},"HY20CCS10":{"title":"Hyundai 10'' 25cm Cordless Chainsaw 20V Li-Ion 4Ah Battery and Charger","price":101.99},"HY20CGT":{"title":"Hyundai 20V Cordless Grass Trimmer 30cm Cut, 2.0Ah Battery, Charger \u2013 Lightweight & Powerful","price":63.74},"HY20CHT":{"title":"Hyundai 20V 510mm Cordless Hedge Trimmer, 2.0Ah Li-ion Battery, Lightweight & Powerful","price":67.99},"HY20CPHT":{"title":"Hyundai 20V 450mm Cordless Long Reach Pole Hedge Trimmer, 2.6m Long Reach, 2.0Ah li-ion Battery & Charger","price":85.0},"HY20CPS":{"title":"Hyundai 20V Cordless Pole Saw, 2Ah Battery and Charger, Lightweight and Telescopic Chainsaw","price":67.99},"HY210HPW-3":{"title":"Hyundai 3050psi 210bar Hot Pressure Washer, 3-Phase, 110\u00b0C 6.3kW Power Jet Washer","price":2249.0},"HY2150100":{"title":"Hyundai 4hp 100L Oil Free Low Noise Electric Air Compressor 22CFM 145psi Direct Drive","price":578.99},"HY215DKH":{"title":"Hyundai 215,000 / 63kW Diesel or Kerosene Space Heater, 1500m3 Coverage, Thermostat","price":319.99},"HY2187":{"title":"Hyundai 20V 2-in-1 Cordless Grass Trimmer and Lawn Edger 2Ah Battery, 25cm Cut","price":85.0},"HY2191":{"title":"Hyundai 20V 410mm Cordless Long Reach Pole Hedge Trimmer 2Ah Li-Ion Battery","price":130.0},"HY2193":{"title":"Hyundai 12.6\" / 32cm 20V MAX Cordless Lawnmower 4Ah Li-Ion Battery","price":139.99},"HY2250SEI":{"title":"Hyundai 2200W / 2.2kW Petrol Inverter Generator, Electric Start, Pure Sine Wave Output, Lightweight, Quiet Running","price":441.99},"HY2250SI":{"title":"Hyundai 2200W / 2.2kW Petrol Inverter Generator, Pure Sine Wave Output, Lightweight, Quiet Running","price":399.99},"HY2350Si":{"title":"Hyundai 2.0kW / 2000W Inverter Generator, Recoil Start, Pure Sine Wave","price":329.99},"HY275100":{"title":"Hyundai 1500W 100L Oil Free Low Noise Electric Air Compressor 11CFM 145psi Direct Drive","price":379.99},"HY27550X":{"title":"Hyundai 1500W 50L Oil Free Low Noise Portable Electric Air Compressor 11CFM 118psi","price":269.99},"HY2800L-2":{"title":"Hyundai 2.2kW / 2.75kVA* Petrol Site Generator with Recoil Start","price":299.99},"HY30100V":{"title":"Hyundai 3hp 100L Portable Electric Air Compressor 14CFM 116psi Direct Drive V-Twin","price":339.99},"HY3050V":{"title":"Hyundai 3hp 50L Electric Air Compressor 14CFM 116psi Direct Drive V-Twin","price":299.99},"HY3100P":{"title":"Hyundai 3hp 100L Electric Air Compressor 14CFM 145psi Twin Cylinder Direct Drive","price":379.99},"HY3150SX":{"title":"Hyundai 3hp 150L Low Noise Air Compressor 14CFM 145psi Twin Cylinder Belt Drive","price":459.99},"HY3200SEi":{"title":"Hyundai 3200W / 3.2 kW Petrol Inverter Generator, Remote Keyfob & Electric Start, Wheel Kit & Closed Case Design","price":779.99},"HY3200SX":{"title":"Hyundai 3hp 200L Electric Air Compressor 14CFM 145psi Belt Drive","price":529.99},"HY3250SEI":{"title":"Hyundai 3200W / 3.2kW Petrol Inverter Generator, Pure Sine Wave Output, Lightweight, Quiet with Electric Start","price":599.99},"HY3500RVi":{"title":"Hyundai Petrol 3.5kW Underslung Vehicle Mounted RVi Generator, Pure Sine Wave Output, Includes Fittings & Panel","price":2689.0},"HY3750i":{"title":"Hyundai 3.3kW / 3300W Inverter Open Framed Generator, Recoil Start, Pure Sine Wave","price":299.99},"HY3800L-2":{"title":"Hyundai 3.2kW / 4kVA* Petrol Site Open Generator with Recoil Start","price":349.99},"HY3800LEk-2":{"title":"Hyundai 3.2kW / 4kVA* Petrol Site Open Generator with Electric, Recoil Start & Wheel Kit| HY3800LEK-2","price":399.99},"HY3900Si":{"title":"Hyundai 3.3kW / 3300W Inverter Generator, Recoil Start, Pure Sine Wave","price":499.0},"HY4500SEI":{"title":"Hyundai 4000W / 4.0kW Portable Petrol Inverter Generator, Remote Keyfob & Electric Start, Wheel Kit & Closed Case Design","price":769.99},"HY50":{"title":"Hyundai 50mm 2\" Petrol Clean Water Pump, 32m Total Head, 7m Lift, 466L/min Flow Rate","price":179.99},"HY5508X":{"title":"Hyundai 550W 8L Oil Free Low Noise Portable Air Compressor 4CFM 100psi Direct Drive","price":117.0},"HY6250SEi":{"title":"Hyundai 5.5kW / 5500W Inverter Generator, Electric Start, Pure Sine Wave","price":899.99},"HY6500SEi":{"title":"Hyundai 6600W / 6.6kW Petrol Inverter Generator, Remote Keyfob & Electric Start, Wheels & Closed Case Design, DC & USB","price":1399.99},"HY7000LEK-2":{"title":"Hyundai 5.5kW / 6.8kVA* Petrol Site Open Frame Generator with Electric, Recoil Start & Wheel Kit| HY7000LEK-2","price":799.99},"HY70100P":{"title":"Hyundai 7hp 90L Heavy Duty Petrol Air Compressor 10.7CFM 145psi Belt Drive","price":899.99},"HY70DKH":{"title":"Hyundai 70,000BTU / 20kW Diesel or Kerosene Space Heater, 496m3 Coverage, Thermostat","price":219.99},"HY7524X":{"title":"Hyundai 750W 24L Oil Free Low Noise Portable Air Compressor 5.2CFM 118psi Direct Drive","price":134.99},"HY80":{"title":"Hyundai 80mm 3\" Petrol Clean Water Pump, 28m Total Head, 7m Lift, 966L/min Flow Rate| HY80","price":174.99},"HY8000RVi":{"title":"Hyundai Petrol 7.5kw Underslung Vehicle Mounted RVi Generator, Pure Sine Wave Output, Includes Fittings & Panel","price":3999.99},"HY9000LEk-2":{"title":"Hyundai 7kW / 8.75kVA* Petrol Open Frame Site Generator with Electric Start & Wheel Kit","price":699.99},"HYAG2000E":{"title":"Hyundai 2000W Electric Angle Grinder 230mm Disk, Quick release, 220-240V","price":71.99},"HYAG900E":{"title":"Hyundai 900W Electric Angle Grinder","price":39.99},"HYB40Li":{"title":"Hyundai 40V Cordless Leaf Blower, 132mph Air Speed, Lightweight, Li-Ion Battery Powered Garden Blower","price":139.99},"HYB5200":{"title":"Hyundai 52cc Backpack Petrol Leaf Blower, 170mph Air Speed, 2-Stroke","price":114.74},"HYBAT40Li25":{"title":"Hyundai 2.5Ah Lithium-ion Replacement Battery For 40V Garden Machinery Range","price":99.99},"HYBC-10":{"title":"Hyundai 6v and 12v Battery Boost Charger, 15 Amp","price":49.99},"HYBC-20":{"title":"Hyundai Battery Boost Charger 12v and 24v","price":109.99},"HYBC5080AV":{"title":"Hyundai 50.8cc Petrol Grass Trimmer / Brushcutter 'Cow Horn' Handlles 45cm Cutting Width","price":197.99},"HYBC5200X":{"title":"Hyundai 52cc Petrol Grass Trimmer / Brushcutter","price":99.99},"HYBC5600X":{"title":"Hyundai 56cc Petrol Brushcutter and Grass Trimmer, 2-in-1, Includes Harness","price":119.99},"HYBV2600X":{"title":"Hyundai 26cc 3-in-1 Petrol Leaf Blower, Garden Vac & Shredder, 157mph Air Speed, 40L Collection Bag","price":85.0},"HYBV3000E2":{"title":"Hyundai 3000w 3-in-1 Leaf Blower, Vacuum, Shredder, 6-Speed, 45L Large Collection Bag, Long 12m Cable","price":38.24},"HYC1600E":{"title":"Hyundai 14\" 35cm Electric Chainsaw 1600W 230V","price":63.0},"HYC2400E":{"title":"Hyundai 16\" 40cm Electric Chainsaw 2400W 230V","price":90.0},"HYC40Li":{"title":"Hyundai 14'' 35cm Cordless Battery Chainsaw 40V Li-Ion 2.5Ah Battery| HYC40LI","price":199.99},"HYC6200X":{"title":"Hyundai 20\" 50cm 62cc Petrol Chainsaw, 2-Stroke Easy-Start","price":117.0},"HYCH1400":{"title":"Hyundai 420cc 102mm Petrol Garden Wood Chipper, Shredder, Mulcher 4-Stroke Engine| HYCH1400","price":799.99},"HYCH1500E-2":{"title":"Hyundai 420cc 100mm Petrol Wood Chipper Shredder, Mulcher, 4-Stroke Engine| HYCH1500E-2","price":1399.99},"HYCH15100TE":{"title":"Hyundai 420cc 110mm Petrol Wood Chipper with Electric-Start Engine 4-Stroke Engine","price":1799.99},"HYCH2400E":{"title":"Hyundai 2400w Electric Garden Shredder 2.4kW 230v 45L Collector","price":139.99},"HYCH402":{"title":"Hyundai HYCH402 40V Garden Machinery Charger","price":39.99},"HYCH405":{"title":"Hyundai 40V Garden Machinery Fast Charger","price":49.99},"HYCH6560":{"title":"Hyundai 212cc 60mm Petrol Garden Wood Chipper, Shredder 4-Stroke Engine","price":439.99},"HYCH700":{"title":"Hyundai 208cc 76mm Petrol Garden Wood Chipper, Shredder, Mulcher 4-Stroke Engine","price":629.99},"HYCH7070E-2":{"title":"Hyundai 212cc 70mm Petrol Wood Chipper 7hp Electric Start 4-Stroke","price":719.99},"HYCM160E":{"title":"Hyundai 650w 160L Portable Electric Cement Concrete Mixer 230v","price":279.99},"HYCM63E":{"title":"Hyundai 220W 63L Electric Cement Concrete Mixer 230v","price":179.99},"HYCP5030":{"title":"Hyundai 50kg, 32cm, 78.5cc Petrol Plate Compactor,Wheel Kit and Paving Pad","price":329.99},"HYCP6570":{"title":"Hyundai 60kg, 37cm, 196cc Petrol Plate Compactor, Wheel Kit and Paving Pad","price":359.99},"HYCP9070":{"title":"Hyundai 81.5kg, 42cm, 196cc Petrol Plate Compactor, Wheel Kit and Paving Pad","price":399.99},"HYCW1200E":{"title":"Hyundai 1200W 25L 2-in-1 Upholstery / Carpet Cleaner and Wet & Dry Vacuum","price":99.99},"HYDAP900E":{"title":"Hyundai 900W 150mm Electric Dual Action Car Polisher Kit","price":71.99},"HYDC5830":{"title":"Hyundai 58cc 300mm 12\u201d Petrol Disc Cutter / Concrete Saw With Diamond Disc","price":400.0},"HYEA5200X":{"title":"Hyundai 52cc Petrol Earth Auger, Post Hole Borer and Ground Drill - 100, 150 & 200mm| HYEA5200X","price":179.99},"HYEA5600X":{"title":"Hyundai 56cc Petrol Earth Auger, 3 Drill Bits (100mm, 150mm, 200mm)","price":199.99},"HYEAB5600X":{"title":"Hyundai 56cc Petrol Earth Auger with Brake, 3 Drill Bits (100mm, 150mm, 200mm)","price":220.0},"HYFT60P":{"title":"Hyundai Heavy Duty 173cc Petrol 60cm Cutting Width Field Wheeled Grass Trimmer","price":429.99},"HYFT60SP":{"title":"Hyundai 173cc Self Propelled Petrol Wheeled Field Grass Trimmer Heavy Duty 60cm Cutting Width","price":599.99},"HYFT60SPX":{"title":"Hyundai 56cm / 22\" Self-Propelled, Heavy-Duty Field Trimmer, brushcutter, 173cc, Petrol","price":349.99},"HYHT2600X":{"title":"Hyundai 26cc 600mm Petrol Hedge Trimmer Cutter, Easy-Start & Lightweight 2-stroke","price":119.99},"HYHT40Li":{"title":"Hyundai 40v 520mm Hedge Trimmer 2.5Ah Li-ion Battery and Charger","price":149.99},"HYHT550E":{"title":"Hyundai 550W 510mm Corded Electric Hedge Trimmer Pruner","price":43.99},"HYHT680E":{"title":"Hyundai 680W 610mm Electric Hedge Trimmer Pruner","price":59.99},"HYJS-950":{"title":"Hyundai 12v All In One Jump Starter With Air Compressor, LED Light and USB Charging","price":149.99},"HYLS5000HE":{"title":"Hyundai 5 Tonne Horizontal Electric Log Splitter with Hydraulic Ram, Steel Protection Cage 520mm Length","price":279.99},"HYLS7000HE":{"title":"Hyundai 7 Tonne Horizontal Electric Log Splitter with Hydraulic Ram, Steel Protection Cage 520mm Length","price":299.99},"HYLS8000VE":{"title":"Hyundai 8 Tonne Vertical Electric Log Splitter with Hydraulic Ram, Dual Handle Control 550mm Length","price":519.99},"HYM16130PX":{"title":"Hyundai 16\" / 40cm Petrol Lawnmower, Hand Push, 139cc Engine","price":148.74},"HYM17150SPEX":{"title":"Hyundai 17\" / 43cm Self-Propelled Petrol Lawnmower, Electric Start, 139cc","price":237.99},"HYM17150SPX":{"title":"Hyundai 17\" / 43cm Self-Propelled Petrol Lawnmower, 139cc, Mulching","price":203.99},"HYM18150SPEX":{"title":"Hyundai 18\" / 46cm Self-Propelled Petrol Lawnmower, Electric Start, 139cc","price":280.49},"HYM18150SPX":{"title":"Hyundai 18\" / 46cm Self-Propelled Petrol Lawnmower, 139cc, Mulching","price":246.49},"HYM20200SP":{"title":"Hyundai 20\u2019\u2019 / 51cm Black Edition Self-Propelled Petrol Lawnmower, 200cc, 4-in-1 Cutting Options; Side and Rear Discharge, 60L Collect, Mulch","price":343.99},"HYM20200SPE":{"title":"Hyundai 20\u2019\u2019 / 51cm Black Edition Self-Propelled Petrol Lawnmower, Electric Start, 200cc , 4-in-1  Mulch, 60L Collect, Side and Rear Discharge","price":391.99},"HYM20200SPEX":{"title":"Hyundai 20\" / 51cm Self-Propelled Petrol Lawnmower, Electric Start, 196cc","price":322.99},"HYM20200SPEZX":{"title":"Hyundai 20\" / 51cm Zero Turn Self-Propelled Petrol Lawnmower, Electric Start, 196cc","price":339.99},"HYM20200SPX":{"title":"Hyundai 20\" / 51cm Self-Propelled Petrol Lawnmower, 196cc, 4-in-1","price":280.49},"HYM22200SPEX":{"title":"Hyundai 22\u201d / 56cm Self-Propelled Petrol Lawnmower, Electric Start, 3-in-1","price":339.99},"HYM3313E":{"title":"Hyundai 33cm 1300W Electric Lawn Mower, 11m Detachable Power Cable, 3 Heights & 30L Collection Bag","price":59.99},"HYM3313EGT":{"title":"Hyundai Electric Lawn Care Bundle, 1300W 33cm Cut Lawn Mower & 250W Grass Trimmer","price":98.99},"HYM3800E":{"title":"Hyundai HYM3800E Electric 1600W / 230V 38cm Rotary Rear Roller Lawnmower","price":119.99},"HYM400P":{"title":"Hyundai Petrol Lawnmower 79cc 400mm Push Rotary","price":169.99},"HYM40Li330P":{"title":"Hyundai 12.6'' / 32cm 40V Cordless Lawnmower Rear Roller 2.5Ah Li-Ion Battery Powered","price":206.99},"HYM40Li380P":{"title":"Hyundai 15'' / 38cm 40v Cordless Roller Lawnmower 2.5Ah Li-Ion Battery Battery","price":229.99},"HYM40Li420P":{"title":"Hyundai 42cm Cordless 40v Lithium-Ion Battery Lawnmower with Battery and Charger","price":254.99},"HYM40Li420SP":{"title":"Hyundai 16.5'' / 42cm 40v Cordless Self-Propelled Lawnmower 2.5Ah Li-Ion Battery","price":339.99},"HYM430SP":{"title":"Hyundai 17\" / 42cm 139cc Self-Propelled Petrol Lawnmower, 25-75mm Cuts, Rear Discharge","price":249.99},"HYM430SPE":{"title":"Hyundai 17\"/42cm 139cc Electric-Start Self-Propelled Petrol Lawnmower","price":323.99},"HYM430SPER":{"title":"Hyundai 17\"/43cm 139cc Electric-Start Self-Propelled Petrol Roller Lawnmower","price":399.99},"HYM430SPR":{"title":"Hyundai 17\"/43cm 139cc Self-Propelled Petrol Roller Lawnmower","price":339.99},"HYM460SP":{"title":"Hyundai 18\"/46cm 139cc Self-Propelled Petrol Lawnmower","price":299.99},"HYM460SPE":{"title":"Hyundai 18\"/46cm 139cc Electric-Start Self-Propelled Petrol Lawnmower","price":369.99},"HYM480SPER":{"title":"Hyundai 19\" 48cm / 480mm Self Propelled Electric Start 139cc Petrol Roller Lawnmower","price":469.99},"HYM480SPR":{"title":"Hyundai 19\"/48cm 139cc Self-Propelled Petrol Roller Lawnmower","price":399.99},"HYM510SP":{"title":"Hyundai 20\" / 51cm 196cc 4-in-1 Self-Propelled Petrol Lawnmower, Mulch, Rear & Side Discharge, Hose Connector| HYM510SP","price":339.99},"HYM510SPE":{"title":"Hyundai 20\"/51cm 196cc Electric-Start Self-Propelled Petrol Lawnmower","price":399.99},"HYM510SPEZ":{"title":"Hyundai 20\" / 51cm 196cc 3-in-1 Self-Propelled Lawnmower, Easy Turn, Electric Start, 70L Collector, Rear Discharge & Mulching","price":469.99},"HYM530SPER":{"title":"Hyundai 21\" / 53cm 196cc Electric -Start Self-Propelled Petrol Roller Lawnmower, 70L Catcher & Rear Discharge","price":479.99},"HYM530SPPRO":{"title":"Hyundai 21\" / 53cm Self-Propelled PRO Petrol Lawnmower, Pro-series Build, 196cc Engine","price":499.99},"HYM530SPR":{"title":"Hyundai 21\"/53cm 196cc Self-Propelled Petrol Roller Lawnmower","price":439.99},"HYM560SPE":{"title":"Hyundai 22\u201d/56cm 196cc 4-in-1 Electric-Start Self-Propelled Petrol Lawnmower","price":459.99},"HYM80Li460P":{"title":"Hyundai 80V Lithium-Ion Cordless Battery Powered Lawn Mower 45cm Cutting Width With Battery and Charger","price":449.99},"HYM80Li460SP":{"title":"Hyundai 18\" / 45cm 80V Cordless Self Propelled Lawnmower, 2x Batteries & Charger, Li-Ion Battery Powered","price":499.99},"HYMD500":{"title":"Hyundai 500kg 196cc 4x4 Drive Mini Dumper Power Barrow","price":1599.99},"HYMD500B":{"title":"Hyundai 48V 500Kg Battery Powered Mini Dumper 32Ah, Brushless Motor,Hydraulic Tilt","price":1999.99},"HYMIG200I":{"title":"Hyundai 200A MIG / Welder Single Phase Pro series 230V","price":749.99},"HYMMA200P":{"title":"Hyundai 200A MMA / ARC Inverter Welder Single Phase 230V","price":259.99},"HYMS1500E":{"title":"Hyundai 1500W Electric Mitre Saw / Chop Saw with 210mm Blade, 230V","price":119.99},"HYMS2000E":{"title":"Hyundai 2000W Electric Mitre Saw / Chop Saw with 255mm Blade, 230V","price":161.99},"HYMT5200X-1":{"title":"Hyundai 52cc Petrol Garden 5 in 1 Multi Tool","price":189.99},"HYMT5600X":{"title":"Hyundai 56cc Petrol Multi Tool, 5-in-1, Grass Trimmer, Brushcutter, Hedge Trimmer, Pole Saw","price":220.0},"HYMW80020":{"title":"Hyundai 800W 20L Black Microwave, Stainless Steel, 11 Power Levels, Auto Defrost, 6 Auto Cook and Defrost Modes","price":62.99},"HYMW80020MB":{"title":"HYUNDAI 800W 20L Solo Microwave, Dial Control, Stainless Steel Interior","price":74.99},"HYMW80020MW":{"title":"HYUNDAI 800W 20L Solo Microwave, Dial Control, Stainless Steel Interior","price":74.99},"HYP2HT550E":{"title":"Hyundai 550W 440mm 2-in-1 Corded Electric Pole Hedge Trimmer and Pruner Convertible","price":109.99},"HYPHT550E":{"title":"Hyundai 550W 450mm Long Reach Corded Electric Pole Hedge Trimmer/Pruner","price":69.99},"HYPM1600E":{"title":"Hyundai 1600W Electric Paddle Mixer 5 Piece Trowel Set 230v 240v","price":69.99},"HYPS400":{"title":"Hyundai Portable Power Bank And Jump Starter 12V/400A","price":89.99},"HYPS5200X":{"title":"Hyundai 52cc Petrol Pole Saw Pruner Chainsaw 2.7m Long Reach 260mm Cutting Width","price":129.99},"HYPS600":{"title":"Hyundai 12V Portable Power Bank And Jump Starter 600A, 15000mAh","price":109.99},"HYPT5200X":{"title":"Hyundai 52cc 425mm Long Reach Petrol Pole Hedge Trimmer Pruner 2-Stroke","price":129.99},"HYSC100300":{"title":"Hyundai 10hp 300L Heavy-Duty Industrial Screw Air Compressor, 400v, Quiet Running","price":4600.0},"HYSC-15000":{"title":"Hyundai SMART Battery Charger 12V/24V","price":85.0},"HYSC150500DVSD":{"title":"Hyundai 15hp 500L Permanent Magnet Screw Air Compressor with Dryer and Variable Speed Drive","price":9399.99},"HYSC1532E":{"title":"Hyundai 12.6'' / 32cm Electric Lawn Scarifier Aerator Lawn Rake 1500W 230V","price":89.99},"HYSC1600E":{"title":"Hyundai 14\u201d / 36cm 2 - in - 1 1600W Electric Lawn Scarifier and Aerator with 45L Collection Bag","price":109.99},"HYSC1800E":{"title":"Hyundai 15'' / 38cm Electric Lawn Scarifier Aerator Lawn Rake 1800W 230V","price":129.99},"HYSC200500DVSD":{"title":"Hyundai 20hp 500L Permanent Magnet Screw Air Compressor with Dryer and Variable Speed Drive","price":9999.99},"HYSC210":{"title":"Hyundai 16'' / 40cm 212cc Petrol Lawn Scarifier and Aerator 4-Stroke","price":319.99},"HYSC225X":{"title":"Hyundai 44cm / 17\" Petrol Scarifier, Recoil Start, 223cc","price":310.0},"HYSC-4000E":{"title":"Hyundai 4 Amp SMART Battery Charger 6v /12v","price":39.99},"HYSC-4000M":{"title":"Hyundai 4 Amp SMART Car Battery Charger 6v / 12v, 1.2 - 130Ah Capacity| HYSC-4000M","price":19.99},"HYSG150-2":{"title":"Hyundai 14hp Petrol Stump Grinder Heavy Duty 420cc 4-Stroke Engine","price":999.99},"HYSH2800E":{"title":"Hyundai Electric Garden Shredder 2800W 230V, 45L Collection","price":98.99},"HYSH3000E":{"title":"Hyundai Electric Garden Shredder 3000W 230V","price":139.99},"HYSP1100CD":{"title":"Hyundai 1100W Submersible Water Pump, 25-32mm / 1- 1/2'' Hose, Clean and Dirty Water, 7m Lift","price":64.0},"HYSP250C":{"title":"Hyundai 250W Submersible Water Pump, 25-32mm / 1 - 1/4\" Hose, Clean Water, 10m Lift","price":41.99},"HYSP250CW":{"title":"Hyundai 250W Submersible Water Pump, 25-32mm / 1 - 1/2\" Hose, Lightweight, Clean Water, 6m Lift","price":49.99},"HYSP400CD":{"title":"Hyundai 400W Submersible Water Pump, 25-32mm / 1 - 1/4\" Hose, Clean and Dirty Water, 5.8m Lift","price":59.99},"HYSP550CD":{"title":"Hyundai 550w Submersible Pump, 25-32mm 1-1/2\" Hose, Clean and Dirty Water Sump Pump, 7m Lift","price":47.99},"HYSW1000":{"title":"Hyundai 173cc 39'' 100cm Self Propelled Petrol Yard Sweeper Powerbrush","price":949.99},"HYSW1600E":{"title":"Hyundai 1600W 15'' 38cm Artificial Grass Sweeper Multi-use Brush 45L Collection Bag| HYSW1600E","price":139.99},"HYSW2000E":{"title":"Hyundai Artificial Grass Sweeper 2000W 16\u201d / 40cm, Multi-Use Brush & 55L Collection Bag","price":159.99},"HYT1050E":{"title":"Hyundai 1050W 36cm Electric Garden Tiller, Cultivator, Rotovator and Rototiller 4 x 4 Blades","price":89.99},"HYT150":{"title":"Hyundai 150cc 56cm Petrol Garden Tiller, Cultivator, Rotovator and Rototiller 4-Stroke 2.7kW 6 x 4 Blades","price":239.99},"HYT1500E":{"title":"Hyundai 1500W 45cm Electric Garden Tiller, Cultivator, Rotovator and Rototiller 4 x 6 Blades","price":117.0},"HYT175EX":{"title":"Hyundai 60cm / 24\" Petrol Tiller, Electric Start, 173cc, 4 Blade Sets","price":269.99},"HYT80":{"title":"Hyundai 75mm 3\" Petrol Trash Water Pump, 25m Total Head, 7m Lift, 1,000L/min Flow Rate","price":239.99},"HYTC9003":{"title":"Hyundai 305 Piece Tool Set, 7 Drawer Caster Mounted Roller Tool Chest Cabinet","price":1180.0},"HYTC9006":{"title":"Hyundai Tool Chest 175 Piece 7 Drawer Castor Mounted Roller Cabinet","price":749.99},"HYTD300":{"title":"Hyundai 196cc 300kg Petrol Tracked Mini Dumper Power Barrow Transporter","price":1699.0},"HYTD500":{"title":"Hyundai 196cc 500kg Petrol Tracked Mini Dumper Power Barrow Transporter","price":2519.99},"HYTIG160":{"title":"Hyundai 160A TIG / MMA / ARC Inverter Welder Single Phase 230V","price":279.99},"HYTIG200":{"title":"Hyundai 200A TIG MMA / ARC Inverter Welder Single Phase 230V","price":400.0},"HYTR150":{"title":"Hyundai 420cc 14hp Petrol Trencher, Recoil Start, 600mm Depth","price":1799.99},"HYTR250E":{"title":"Hyundai 250W Corded Electric Grass Trimmer 250mm Cutting Width| HYTR250E","price":24.99},"HYTR2600X":{"title":"Hyundai 26cc Split Shaft Petrol Grass Trimmer 38cm Cutting Width","price":99.99},"HYTR40Li":{"title":"Hyundai 40v Cordless Grass Trimmer 2.5Ah Li-ion Battery and Charger 33cm Cutting Width","price":149.99},"HYTR600E":{"title":"Hyundai 600W 2-in-1 Electric Grass Trimmer and Lawn Edger 30cm","price":52.25},"HYTR60Li":{"title":"Hyundai 60v Cordless Grass Trimmer 2.5Ah Li-ion Battery and Charger 33cm Cutting Width","price":219.99},"HYTR60Li-BARE":{"title":"Hyundai 60v Cordless Battery Grass Trimmer (Bare Unit) 33cm Cutting Width","price":179.99},"HYTR70":{"title":"Hyundai 210cc 7hp Petrol Trencher, Recoil Start, 450mm Depth","price":1399.99},"HYTS1800E":{"title":"Hyundai 1800W 10'' / 30mm Electric Table Saw 230V","price":134.99},"HYVI10030":{"title":"Hyundai 3000W 100L 2-In-1 Wet and Dry Vacuum Cleaner, HEPA type Filtration","price":215.99},"HYVI2012":{"title":"Hyundai 1200W 3 IN 1 Wet and Dry Electric Vacuum Cleaner","price":73.0},"HYVI2512":{"title":"Hyundai 1200W 25L Wet and Dry Vacuum Cleaner 3-In-1, 16kpa","price":54.99},"HYVI3014":{"title":"Hyundai 1400W 30L 3-In-1 Wet and Dry Electric Vacuum Cleaner HEPA type Filtration","price":76.5},"HYW130DC":{"title":"Hyundai 3.2kW / 4kVa Petrol Welder Generator, 120 Amp DC Welder","price":989.0},"HYW1600E":{"title":"Hyundai 135Bar / 1740psi Electric Pressure Washer, 7.1L/min, 1600W Powerful Motor with Hose & Attachments","price":59.99},"HYW2000E":{"title":"Hyundai 150Bar / 2175psi Electric Pressure Washer, 7.5L/min, 2000W Powerful Motor with Hose & Attachments","price":90.0},"HYW2400E":{"title":"Hyundai 180Bar/ 2610psi Electric Pressure Washer, 8L/min, 2400W High-Performance Jet Wash with Hose & Attachments","price":144.0},"HYW3000P2 Service Kit":{"title":"HYW3000P2 Service Kit","price":25.99},"HYW3100P":{"title":"Hyundai 2800psi 212cc Petrol Pressure Washer","price":485.99},"HYW3100P2":{"title":"Hyundai 3100psi 213bar Petrol Pressure Washer 10L/min  212cc Engine, Annovi Reverberi (AR) Pump| HYW3100P2","price":599.99},"HYW3400P":{"title":"Hyundai 3400psi / 234 bar 209cc Petrol Pressure Washer, 9L/min, 10m Hose & Detergent Tank","price":279.99},"HYW4000DE2":{"title":"Hyundai 4000psi / 275 bar Diesel Pressure Washer, Annovi Reverberi Triplex Pump, 13L/min with 10m Hose","price":1199.99},"HYW4000P":{"title":"Hyundai 4000psi 275bar Petrol Pressure Washer 15L/Min 420cc Engine, Annovi Reverberi (AR) Pump| HYW4000P","price":899.99},"HYWP4300X":{"title":"Hyundai 35mm 1.5'' Petrol Clean Water Pump, 35m Total Head, 8m Lift, 250L/min Flow Rate, Lightweight","price":109.99},"HYWT5200X":{"title":"Hyundai 52cc Petrol Wheeled Grass Trimmer 43cm Cutting Width Large Wheels","price":139.99},"P10000LE":{"title":"P1 7.9kW / 9.8kVa* Petrol Open Frame Site Generator, Electric Start & Wheel Kit","price":760.0},"P1000i":{"title":"P1 1000W / 1kW Petrol Inverter Suitcase Generator, Lightweight & Quiet Running with DC & USB Outputs","price":269.99},"P1-EA560":{"title":"P1 56 cc Petrol Earth Auger, Post Hole Borer & Ground Drill \u2013 100, 150 & 200 mm","price":169.99},"P1-EA560BR":{"title":"P1 56 cc Petrol Earth Auger with Brake System Post Hole Borer and Ground Drill - 100, 150 & 200mm","price":189.99},"P1-MT560":{"title":"P1 56cc 5-in-1 Petrol Multi-tool - Grass Trimmer, Brushcutter, Pole Chainsaw, Hedge Trimmer & Extension Shaft","price":159.99},"P2500i":{"title":"P1 2200W / 2.2kW Petrol Invertor Generator, Portable, Lightweight Suitcase Style with DC & USB","price":379.99},"P3000PWA":{"title":"P1 2800psi 207bar Petrol Pressure Washer, Hyundai 6.5hp Engine, Highmore Axial Pump, 9.5L/min Flow Rate| P3000PWA","price":346.99},"P3200PWT":{"title":"P1 3200psi 214bar Commercial Petrol Pressure Washer, Hyundai Engine, Triplex Annovi Reverberi Pump, 11L/min Flow Rate, Q/R Fittings","price":520.0},"P4000i":{"title":"P1 3800W / 3.8kW Portable Petrol Inverter Generator, Push-button Start, Built-in Wheel Kit, DC & USB Outputs","price":749.99},"P4200PWT":{"title":"P1 4200psi 290bar Petrol Pressure Washer, Hyundai 14hp Engine, Triplex Annovi Reverberi Pump, 15L/min Flow Rate","price":839.99},"S01-T2B":{"title":"Hyundai 20V Cordless 65Nm Hammer Drill and 230Nm Impact Driver Brushless Kit, 2x 2.0Ah Li-ion Batteries and 2A Charger","price":144.49},"S02-FTB":{"title":"Hyundai 20V Cordless Hammer Drill 60Nm and Angle Grinder 115mm Brushless Kit, inc. 2.0Ah and 4.0Ah Li-ion Battery and 2A Charger","price":152.99},"WJ18LWA-G":{"title":"WetJet 18ft Aluminium High Pressure Telescopic Lance","price":69.99},"21-12-20LI":{"title":"JCB 12V 2.0Ah Lithium-ion Battery","price":22.99},"21-12BTFC":{"title":"JCB 12V 2.0Ah Lithium-ion Battery and 12V Charger","price":29.99},"21-12TPK2-WB-2":{"title":"JCB 12V Cordless 4-in-1 Drill Driver 2x  2.0AH Li-ion Batteries in W-Boxx 102 Power Tool Case","price":98.99},"21-12TPK-WB-2":{"title":"JCB 12V Cordless Combi Drill and Impact Driver Twinpack with 2x 2.0Ah Li-ion Batteries & Fast Charger in W-Boxx 102 Power Tool Case","price":124.99},"21-12VFC":{"title":"JCB 12V 2.4A Charger","price":17.99},"21-18BL3PK-2":{"title":"JCB 18V Brushless Combi Drill, Impact Driver & Hammer Drill Kit, 2 x 2Ah Li-Ion Batteries, Charger and 26'' Kit Bag","price":279.99},"21-18BL3PK-5":{"title":"JCB 18V Brushless Combi Drill, Impact Driver & Hammer Drill Kit, 2 x 5Ah Li-Ion Batteries, Charger and 26'' Kit Bag| 21-18BL3PK-5","price":314.99},"21-18BLCD-B":{"title":"JCB 18V 65Nm Brushless Combi Drill Bare Unit,Variable Speed & LED Light, Belt Clip, 20+3 position & 13mm Keyless Chuck","price":47.99},"21-18BLDD-B":{"title":"JCB 18V Brushless Drill 2.0-5.0Ah Li-ion Battery, 13mm 1/2\" Keyless Chuck","price":52.19},"21-18BLID-B":{"title":"JCB 18V Brushless Impact Driver,180Nm, 2.0Ah-5.0Ah Li-Ion Batteries, 1/4\" Hex Quick Release Chuck","price":59.99},"21-18BLRH-B":{"title":"JCB 18V 1.7J Brushless SDS Rotary Compact Hammer Drill, 2-5Ah Li-ion Battery, 4x SDS Bits, Keyless and SDS Plus Chuck","price":94.99},"21-18BL-TPK-2":{"title":"JCB 18V Cordless Impact Driver & Combi Drill Twinpack Brushless Kit, 2.0Ah Li-Ion Battery, Charger and W-Boxx 136","price":199.99},"21-18BL-TPK-5":{"title":"JCB 18V Cordless Drill & Impact Driver Twinpack Kit, Brushless, 2x  5.0Ah Li-Ion Batteries, Charger & W-Boxx 136","price":239.99},"21-18BLTPKSDS-5":{"title":"JCB 18V Brushless Combi Drill & Hammer Drill SDS Kit, 2x 5.0ah Li-Ion Batteries, Charger, 20\" Kit Bag","price":259.99},"21-18CD-B":{"title":"JCB 18V 45Nm Combi Drill, Variable Speed, 2-5Ah Li-ion Battery","price":35.99},"21-18CS-B":{"title":"JCB 18V Cordless Circular Saw 165mm 6.5\" Li-Ion Battery 2-5.0Ah","price":49.6},"21-18DC":{"title":"JCB 18V Dual Charger","price":34.99},"21-18DD-B":{"title":"JCB 18V Cordless Drill Driver Li-Ion 2Ah - 5Ah, 13mm 1/2\" Keyless Chuck","price":31.99},"21-18ID-B":{"title":"JCB 18V Cordless Impact Driver, 150Nm, 2.0Ah-5.0Ah Li-Ion Batteries, 1/4\" Hex Quick Release Chuck","price":44.99},"21-18IL-B":{"title":"JCB 18V 220lm LED Inspection Light Body,  2-5Ah Li-Ion Batteries Options","price":21.99},"21-18IL-B + JCB-18LI-2":{"title":"JCB 18V 220lm LED Inspection Light + JCB Pro 2.0Ah Lithium-ion Battery","price":51.99},"21-18IL-B + JCB-18LI-5":{"title":"JCB 18V 220lm LED Inspection Light + JCB Pro 5.0Ah Lithium-ion Battery","price":76.99},"21-18MT-B":{"title":"JCB 18V Cordless Multi-Tool, 2-5.0AH Li-Ion Battery Options, Quick Change Blade","price":49.99},"21-18MTCD-2":{"title":"JCB 18V Combi Drill & Multi Tool Kit 2x 2.0ah Li-Ion Batteries, Fast Charger in 20\" kit bag","price":144.99},"21-18MTCD-5":{"title":"JCB 18V Combi Drill & Multi Tool Kit 2x 5.0ah Li-Ion Batteries, Fast Charger in 20\" kit bag","price":277.99},"21-18OS-B":{"title":"JCB Cordless Random Orbital Sander 125mm 5'', 2.0-5Ah Li-ion Battery, Dust Bag and Accessories","price":30.4},"21-18RS-2X":{"title":"JCB 18V Cordless Reciprocating Saw, 2.0Ah Li-Ion Battery and 2.4A Charger","price":79.99},"21-18RS-3CX":{"title":"JCB 18V Cordless Reciprocating Saw, 3Ah Li-Ion Battery & 2.4A Fast Charger","price":99.99},"21-18RS-4X-BG":{"title":"JCB 18V Recip 1x4.0Ah Lithium-Ion Battery and charger in 20\" kit bag","price":154.0},"21-18RS-5X-BG":{"title":"JCB 18V Recip 1x5.0Ah Lithium-Ion Battery and charger in 20\" kit bag","price":122.99},"21-18RS-B":{"title":"JCB 18V Cordless Reciprocating Saw Body Unit, Fits 2-5Ah Li-Ion Battery","price":49.99},"21-18RT-B":{"title":"JCB 18V Brushless Trimmer Router Unit, 3/8\" & 1/4\" Collet (Machine Only) |21-18RT-B","price":99.99},"21-18RT-B-IN":{"title":"JCB Router Inclined Base Accessory","price":19.99},"21-18RT-B-OS":{"title":"JCB Router Offset Base Accessory, 8mm Socket Wrench","price":31.99},"21-18RT-B-P":{"title":"JCB Router Plunge  Base  Accessory","price":37.49},"21-18RT-B-T":{"title":"Trimmer Base For JCB 18V Cordless Router","price":21.99},"21-18RTKIT-5X-B":{"title":"JCB 18V Cordless Router Kit with 3x Bases (Trimmer, Offset, Incline), 5.0ah Li-Ion Battery, Charger in 20\" kit bag","price":234.99},"21-18TPK-2-BG":{"title":"JCB 18V Cordless Combi Drill & Impact Driver Kit, 2x 2.0Ah Li-Ion Batteries, Charger and  20\" Kit Bag","price":139.99},"21-18TPK-5":{"title":"JCB 18V Cordless Impact Driver & Combi Drill  Twinpack Kit, 2x 5.0Ah Li-Ion Batteries","price":265.0},"21-18TPKMT-2":{"title":"JCB 18V Cordless Combi Drill, Impact Driver & Multi Tool Kit, 2xAh Li-Ion Batteries , charger in 26\" kit bag","price":310.0},"21-18TPKMT-5":{"title":"JCB 18V Cordless Combi Drill, Impact Driver & Multi-Tool Kit, 2x 5.0Ah Li-Ion Batteries, Charger, 26'' Kit Bag","price":294.99},"21-18USB":{"title":"JCB 18V Cordless 60lm LED Light  with 2x USB Charge Portal Power Adaptor","price":15.99},"21-18VAC-B":{"title":"JCB 18V Handheld Vacuum Cleaner, 50mbar Max. Pressure, 2-5Ah","price":39.99},"21-18VFC":{"title":"JCB 18V 2.4A Fast Charger","price":19.99},"21-18VKB":{"title":"JCB 26\" 66cm Retractable Trolley Handled Kit Bag, Water-Resistant & Durable, 90L Capacity","price":39.99},"21-18VSFC":{"title":"JCB 18V 4A Fast Charger","price":28.99},"21-18WBS-B":{"title":"JCB 18V Bluetooth Site Speaker Bare Unit","price":34.99},"21-20LI":{"title":"JCB 18V Li-ion Battery 2.0AH","price":29.99},"21-20LIBTFC":{"title":"JCB 18V 2.0Ah Lithium-ion Battery and 2.4A Fast Charger","price":39.99},"21-30LI-C":{"title":"JCB 18V E-Tech Li-ion Battery 3.0AH","price":39.99},"21-40LI":{"title":"JCB 18V 4.0Ah Lithium-ion Battery","price":44.99},"21-40LI-C":{"title":"JCB 18V E-Tech Li-ion Battery 4.0AH","price":44.99},"21-50LI":{"title":"JCB 18V Li-Ion Battery 5.0AH","price":54.99},"21-50LIBTFC":{"title":"JCB 18V 5.0Ah Lithium-ion Battery and 2.4A Fast Charger","price":64.99},"21-AG125":{"title":"JCB 125mm 5\" Electric Angle Grinder, 850W, 240V, M14 Thread","price":49.49},"21-AGTPK":{"title":"JCB Electric Angle Grinder Twin Pack 600 & 2000W, 115 & 230mm, M14, Corded, 220-240V","price":76.0},"21-CS1500":{"title":"JCB Electric Circular Saw, 184mm Blade Max Cut  65mm, 90-45\u00b0 Bevel,Corded, 1500W, 230V","price":80.99},"21-DH1300":{"title":"JCB 1300W 15J SDS Max Demolition Hammer and Chisel, Anti-Vibration Handle & 3m Power Cable","price":149.99},"21-DH1700":{"title":"JCB 1700W 65J 30mm HEX Demolition Hammer Breaker  / Chisel, 230V","price":229.99},"21-JS800":{"title":"JCB  800W Electric Corded Jigsaw, 0-45 Degree Cutting Positions, 230V","price":43.99},"21-KBAG":{"title":"JCB Tools 20\" 50cm Tool Kit Bag, Straps & Durable Design, Organise & Transport Tools","price":32.99},"21-MS-210-C":{"title":"JCB 210mm 8\" Electric Compound Mitre Saw, Corded, 1100W, 230V","price":66.4},"21-MS-210-SB":{"title":"JCB 210mm 8\" Electric Sliding Mitre Saw, Corded, 1500W, 230V","price":107.99},"21-MS-254SB":{"title":"JCB 254mm 10\" Electric Sliding Mitre Saw, Corded, 2000W,  230-240V","price":160.0},"21-MS-ST":{"title":"JCB Mitre Saw Stand, 1000-650 x 580 x 810-910mm, 200kg Max Load","price":64.0},"21-RH1050":{"title":"JCB 1050W 3.5J Corded SDS Rotary Hammer Drill, Variable Speed, 4 Mode, 3m Cable","price":79.99},"21-RH1500":{"title":"JCB 1500W 6J Corded SDS Plus Rotary Hammer Drill, Anti-Vibration Handle, 3m Cable","price":99.99},"21-RO125":{"title":"JCB 320W Electric Random Orbital Sander 125mm 5'', 3 x Sanding Sheets, 3m Cable","price":51.29},"21-ZCASE":{"title":"JCB Zipped Power Tool Bag Storage Case, 35 x 11 x 21.5cm","price":14.99},"'5055803301002":{"title":"JCB 5 x 85mm Masonry Drill Bit","price":1.34},"'5055803301019":{"title":"JCB 5.5 x 150mm Masonry Drill Bit","price":1.49},"'5055803301026":{"title":"JCB 6 x 100mm Masonry Drill Bit","price":1.49},"'5055803301033":{"title":"JCB 6.5 x 100mm Masonry Drill Bit","price":1.54},"'5055803301057":{"title":"JCB 7 x 100mm Masonry Drill Bit","price":1.64},"'5055803301064":{"title":"JCB  7 x 150mm Masonry Drill","price":1.72},"'5055803301071":{"title":"JCB  8 x 150mm Masonry Drill Bit","price":1.94},"'5055803301088":{"title":"JCB 10 x 150mm Masonry Drill Bit","price":2.36},"'5055803301095":{"title":"JCB 12 x 150mm Masonry Drill Bit","price":3.19},"'5055803301101":{"title":"JCB 14 x 150mm Masonry Drill  Bit","price":4.09},"'5055803301118":{"title":"JCB 16 x  150mm Masonry Drill Bit","price":4.9},"'5055803301125":{"title":"JCB 5  Piece Masonry Drill Bit, Solid Steel, Carbide Tip","price":7.3},"'5055803301484":{"title":"JCB  6 x 150mm Masonry Drill","price":2.04},"'5055803301682":{"title":"JCB 3 x 70mm Masonry Drill Bit","price":1.42},"'5055803301699":{"title":"JCB 4 x 75mm Masonry Drill Bit","price":1.44},"'5055803301705":{"title":"JCB 5.5 x 85mm Masonry Drill Bit","price":1.61},"'5055803310516":{"title":"JCB  3  x 70mm Multi Purpose Drill Bit","price":1.19},"'5055803310523":{"title":"JCB 4 x 75mm Multi Purpose Drill","price":1.27},"'5055803310530":{"title":"JCB 5 x 85 mm Multi Purpose Drill Bit","price":1.39},"'5055803310547":{"title":"JCB 5.5 x 85mm Multi Purpose Drill Bit","price":1.49},"'5055803310554":{"title":"JCB  6 x 100mm Multi Purpose Drill","price":1.62},"'5055803310561":{"title":"JCB 6.5 x 100mm Multi Purpose Drill Bit","price":1.72},"'5055803310578":{"title":"JCB 7 x 100mm Multi Purpose Drill Bit","price":1.84},"'5055803310585":{"title":"JCB  8 x 120mm Multi Purpose Drill","price":2.12},"'5055803310592":{"title":"JCB 10 x 120mm Multi Purpose Drill Bit","price":2.69},"'5055803310608":{"title":"JCB 12 x 150mm Multi Purpose Drill Bit","price":3.79},"'5055803310615":{"title":"JCB Multi Purpose Drill Bits 4,5,6,8 mm Steel Carbide Tip for Masonry, Metal and Wood, 4-Pieces","price":7.3},"'5055803310622":{"title":"JCB 6 x 150mm Multi Purpose Drill Bit","price":1.84},"'5055803316297":{"title":"JCB DiamondTech Hole Saw 6.5mm","price":9.49},"'5055803316303":{"title":"JCB DiamondTech Hole Saw 8mm","price":10.0},"'5055803316310":{"title":"JCB DiamondTech Hole Saw 10mm","price":10.49},"'5055803316334":{"title":"JCB DiamondTech Hole Saw 16mm","price":22.0},"'5055803316341":{"title":"JCB DiamondTech Hole Saw 25mm","price":28.0},"'5055803318666":{"title":"JCB 2 x 49mm 7 Point HSS Drill Bit Set of 3 TurboJet","price":1.36},"'5055803318673":{"title":"JCB 2.5 x 57mm 7 Point HSS Drill Bit Set , Set of 3 TurboJet","price":1.44},"'5055803318680":{"title":"JCB 3 x 61mm 7 Point HSS Drill Bit Set, Set of 3 TurboJet","price":2.24},"'5055803318703":{"title":"JCB 4 x 70mm 7 Point HSS Drill Bit, Set of 3  TutboJet","price":2.65},"'5055803318710":{"title":"JCB 4.5 x 80mm 7 Point HSS Drill Bit TurboJet","price":1.62},"'5055803318727":{"title":"JCB TurboJet 7 Point HSS Drill Bit 5 x 86 mm","price":1.76},"'5055803318734":{"title":"JCB 5.5 x 93mm 7 Point HSS Drill Bit TurboJet","price":2.04},"'5055803318741":{"title":"JCB TurboJet 7 Point HSS Drill Bit  6 x 93 mm","price":2.22},"'5055803318758":{"title":"JCB 6.5 x 101mm 7 Point HSS Drill Bit TurboJet","price":2.35},"'5055803318765":{"title":"JCB 7 x 109mm 7 Point HSS Drill Bit  TurboJet","price":2.63},"'5055803318772":{"title":"JCB  7.5 x 109mm 7 Point HSS Drill Bit TurboJet","price":2.88},"'5055803318789":{"title":"JCB 8 x 117mm 7 Point HSS Drill Bit TurboJet","price":3.29},"'5055803318796":{"title":"JCB 8.5 x 11 mm 7 Point HSS Drill Bit TurboJet","price":3.97},"'5055803318802":{"title":"JCB 9 x 125mm 7 Point HSS Drill Bit TurboJet","price":4.39},"'5055803318819":{"title":"JCB 9.5 x 133mm 7 Point HSS Drill Bit TurboJet","price":4.66},"'5055803318826":{"title":"JCB 10 x 133mm 7 Point HSS Drill Bit TurboJet","price":5.26},"'5055803318833":{"title":"JCB 11 x 142mmm 7 Point HSS Drill Bit TurboJet","price":6.25},"'5055803318840":{"title":"JCB 12 x 151mm HSS Drill Bit TurboJet","price":7.49},"'5055803318857":{"title":"JCB 13 x151mm 7 Point HSS Drill Bit TurboJet","price":8.5},"'5055803319366":{"title":"JCB Mesh Sanding  180 Grit 2 Pack","price":6.79},"'5055803319380":{"title":"JCB Mesh Sanding 120 Grit 2 Pack","price":6.79},"'5055803319397":{"title":"JCB Mesh Sanding 240 Grit 2 pack","price":6.79},"'5055803319403":{"title":"JCB Mesh Sanding - Mixed Grit 4 Pack","price":11.99},"'5055803334765":{"title":"JCB 115 mm Segmented Diamond Blade 22.23 mm Bore for Angle Grinders","price":6.49},"'5055803334789":{"title":"JCB 230mm Segmented General Purpose Blade 22.23mm Bore for Angle Grinders","price":13.99},"'5055803335212":{"title":"JCB 250mm SDS Pointed Chisel","price":4.49},"'5055803335229":{"title":"JCB 20 x 250mm SDS Flat Chisel","price":4.49},"JCB-01Y0109":{"title":"JCB Workshop Table Trolley and Tool Cabinet, 10 Drawers, 13 Hooks, Caster Mounted","price":1299.0},"JCB04AUG":{"title":"JCB Professional 4\" 100mm Fence Post Auger, Heavy-Duty Tubular Steel","price":17.99},"JCB-185PK-V1":{"title":"JCB 18V Cordless Power Tool Kit, Combi Drill, Impact Driver, Multi-tool, Jigsaw, 2 x 4.0Ah, 1x 2.0Ah Batteries, Charger & Bag","price":379.99},"JCB-18BLCD-4-A":{"title":"JCB 18V 65Nm Brushless, Variable Speed Combi Drill, 2x 4.0Ah Li-ion Battery in W-Boxx 13 with 4 Piece Multi Purpose Bit Set","price":223.0},"JCB-18BLCD-5X":{"title":"JCB 18V 65Nm Brushless, Variable Speed Combi Drill with 5.0Ah Li-ion Battery in L-Boxx 136","price":179.0},"JCB-18BLCD-5X-B":{"title":"JCB 18V 65Nm Brushless, Variable Speed Combi Drill with 5.0Ah Li-ion Battery & 2.4A Charger","price":95.99},"JCB-18CD-2XB":{"title":"JCB 18V 45Nm, Variable Speed Combi Drill with 2.0Ah Li-ion Battery and 2.4A Charger","price":55.99},"JCB-18DC-45":{"title":"JCB Pro 2x 4.5A Dual Port Fast Charger","price":39.99},"JCB-18DD-4XB":{"title":"JCB 18V Cordless Drill Driver 4.0Ah Li-Ion Battery, 2.4A Charger, 13mm 1/2\" Keyless Chuck","price":64.0},"JCB-18FC-45":{"title":"JCB Pro 4.5A Fast Charger","price":24.99},"JCB-18FC-9":{"title":"JCB 18V Super Fast Pro Charger","price":40.0},"JCB-18ID-4XB":{"title":"JCB 18V Impact Driver, 150Nm, 4.0Ah Li-ion Battery, 2.4A Charger, 1/4\" Hex Chuck","price":77.99},"JCB-18LI-2":{"title":"JCB Pro 2.0Ah Lithium-ion Battery","price":29.99},"JCB-18LI-4HC":{"title":"JCB Pro 4.0Ah Lithium-ion Battery, High-Capacity & Compact","price":49.99},"JCB-18LI-5":{"title":"JCB Pro 5.0Ah Lithium-ion Battery","price":54.99},"JCB-18MT-2X-B":{"title":"JCB 18V Cordless Multi Tool, 2.0Ah Li-Ion Battery and 2.4A Charger","price":79.99},"JCB-18PAG-115":{"title":"JCB Pro 18V Angle Grinder, 4.5\"/ 115mm, Digital Speed Control, Anti-Vibration, Paddle Switch (Bare Tool)","price":129.99},"JCB-18PCD-160":{"title":"JCB Pro 18V Combi Drill 160Nm, Brushless, Anti-Kickback & Variable Speed, 25+3 Torque (Bare Tool)","price":119.99},"JCB-18PCD-160-5":{"title":"JCB Pro 18V Combi Drill 160Nm, Brushless, Anti-Kickback & Variable Speed, 25+3 Torque, 2x 5.0Ah Lithium-ion Batteries & 4.5A Charger","price":199.99},"JCB-18PCD-75":{"title":"JCB Pro 18V Compact Combi Drill 75Nm, Brushless, 2-Speed, 23+3 Positions & 13mm Metal Chuck (Bare Tool)","price":80.99},"JCB-18PCD-75-5":{"title":"JCB Pro 18V Compact Combi Drill 75Nm, Brushless, 2-Speed, 23+3 Positions & 13mm Chuck, 2 x Pro 5.0Ah Lithium-ion Batteries & 4.5A Charger","price":179.99},"JCB-18PCS-185":{"title":"JCB Pro 18V Circular Saw 185mm, 60mm Cut Depth, Aluminium Base, Incl. 2 Blades (Bare Tool)","price":179.99},"JCB-18PDD-75":{"title":"JCB Pro 18V Drill Driver 75Nm, Brushless, 2-Speed, 23+3 Positions & 13mm ROHM Keyless Chuck (Bare Tool)","price":84.99},"JCB-18PDG-6":{"title":"JCB Pro 18V Die Grinder, 6mm (1/4\") & 8mm (5/16\") Collet, Paddle Switch, Variable Speed Brushless (Bare Tool)","price":149.99},"JCB-18PFAG-125":{"title":"JCB Pro 18V Flat Head Angle Grinder, 5\" / 125mm, Digital Speed Control, Paddle Switch and Brushless (Bare Tool)","price":139.99},"JCB-18PGG-VS":{"title":"JCB Pro 18V Grease Gun, 300g/min Max Flow, 410 / 455g Capacity, Variable Speed, Up To 10,150psi Pressure (Bare Tool)","price":159.99},"JCB-18PGG-VS-5":{"title":"JCB Pro 18V Grease Gun Kit with 5.0Ah Battery & 9A Super Fast Charger","price":254.99},"JCB-18PID-230":{"title":"JCB Pro 18V Compact Impact Driver 230Nm, 4 Settings, Quick Release \u00bc\u201d Chuck (Bare Tool)","price":89.99},"JCB-18PIW-350":{"title":"JCB Pro 18V \u00bd\u201d Impact Wrench, 280Nm Fastening, 350Nm \u2018Nut-Busting\u2019 Torque,  (Bare Tool)","price":99.99},"JCB-18PIW-620":{"title":"JCB Pro 18V Impact Wrench 1/2\" 400Nm Fastening, 620Nm \u2018Nut-Busting\u2019 Torque, Square Drive & Friction Ring (Bare Tool)","price":139.99},"JCB-18PJS-DG":{"title":"JCB Pro 18V Jigsaw, 135mm Cut, Brushless Motor, 4-Stage Pendulum Action (Bare Tool)","price":99.99},"JCB-18PKIT-1":{"title":"JCB 18v Pro Kit including 75Nm Combi Drill, 230Nm Impact Driver, 2x 2Ah Li-ion Batteries and 4.5A Fast Charger, with Carry Case","price":199.99},"JCB-18PKIT-2":{"title":"JCB Pro 18V Kit, 75Nm Combi Drill, Impact Driver, 2x 5.0Ah Batteries & 4.5A Fast Charger (in Carry Case)| JCB-18PKIT-2","price":249.99},"JCB-18PKIT-3":{"title":"JCB Pro 18V Kit, 160Nm Combi Drill, 230Nm Impact Driver, 2x 5.0Ah Batteries & 4.5A Fast Charger (in Carry Case)","price":279.99},"JCB-18PKIT-5":{"title":"JCB Pro 18V Kit \u00bd\u201d Impact Wrench, Grease Gun, 2x 5.0Ah Batteries & 4.5A Fast Charger (with Soft Tool Bag)| JCB-18PKIT-5","price":349.99},"JCB-18PKIT-6":{"title":"JCB 18V Pro Kit, Combi Drill (75Nm), Impact Driver (230Nm), Multi Tool, 2Ah & 5Ah Batteries, 4.5A Fast Charger & Soft Tool Bag |JCB-18PKIT-6","price":299.99},"JCB-18PKIT-7":{"title":"JCB Pro 18V Kit, Combi Drill (75Nm), Impact Driver (230Nm), Angle Grinder (115mm), 2x 5Ah Batteries, 4.5A Fast Charger & Soft Tool Bag |JCB-18PKIT-7","price":399.99},"JCB-18PKIT-8":{"title":"JCB 18V 5-Piece Pro Kit, Combi Drill (160Nm), Impact Driver (230Nm), Circular Saw (185mm), Angle Grinder (115mm), Jigsaw, 2x2Ah & 2x5Ah Batteries, Dual 4.5A Fast Charger & Soft Tool Bag","price":549.99},"JCB-18PMT-32":{"title":"JCB Pro 18V Multi Tool, Brushless, 9-Speed Control, Tool-Free Change  (Bare Tool)","price":89.99},"JCB-18POS-125":{"title":"JCB Pro 18V Orbital Sander, 125mm, Brushless, Variable Speed, Dust Protected, Incl. 4x Mesh Sanding Sheets (Bare Tool)","price":74.99},"JCB-18TPK-4IL":{"title":"JCB 18V Cordless  Impact and Drill Driver Twinpack, 2X Li-ion Batteries with Inspection Light In W-BOXX 136 Power Tool Case","price":259.99},"JCB-26-SET":{"title":"JCB 26 Piece Tool Set inc. Pliers, Cutters,  Blades, Measuring Tape, Screwdrivers and more in a Carrying Case","price":28.99},"JCB-38841":{"title":"JCB 216 Piece Socket and Bit Set, Chrome Vanadium Steel","price":134.99},"JCB-3PC-PL":{"title":"JCB Tools 3 Piece Plier Set, Heavy-Duty Steel Hand Tools","price":19.99},"JCB-41082-5":{"title":"JCB 108 Piece Socket and Bit Set, Chrome Vanadium Steel","price":74.99},"JCB-41082-5DS":{"title":"JCB 108 Piece Socket and Bit Set, Chrome Vanadium Steel","price":69.99},"JCB-42182-5":{"title":"JCB 218 Piece Socket and Tool Set, 3/8'', 1/4'' and 1/2''| JCB-42182-5","price":139.99},"JCB-4821-5DS":{"title":"JCB 82 Piece Tool Set, 1/4\" &  3/8\" Drive","price":49.99},"JCB-4941-5":{"title":"JCB 94 Piece Socket and Bit Set, Chrome Vanadium Steel","price":69.99},"JCB-4941-5DS":{"title":"JCB 94 Piece 1/4'' and 3/8'' Socket and Bit Set, Chrome Vanadium Steel","price":59.99},"JCB-5071":{"title":"JCB TORX L-Key Set, 7 pcs (T10\u2013T40)","price":7.99},"JCB-5071T":{"title":"JCB TORX L-Key Set with Hole, 7 pcs, T10H\u2013T40H, Cr-V Steel","price":7.99},"JCB-5098":{"title":"JCB TORX L-Key Set, 9 pcs, T10H\u2013T50H, Cr-V Steel","price":9.99},"JCB-5137":{"title":"JCB Short Flat Hex Key Set, L-Key, 13pcs (2, 2.5, 3-8, 10, 12, 14, 17, 19mm)","price":12.99},"JCB-6213-5MPB":{"title":"JCB 21-Piece 3/4' Impact  Socket Tool Set","price":99.99},"JCB-6213-9MPB":{"title":"JCB 21 Piece Impact Socket, Ratchet Tool and breaker bar Set, 3/4'' Drive","price":99.99},"JCB-6473295":{"title":"JCB 3/8\" Mechanical Torque Wrench (5\u201325 Nm)","price":44.99},"JCB-6473380":{"title":"JCB 3/8'' Mechanical Drive Torque Wrench, 10-60 Nm","price":44.99},"JCB-6473390":{"title":"JCB 3/8\" Mechanical Torque Wrench 20-120Nm","price":49.99},"JCB-6474515":{"title":"JCB 1/2'' Mechanical Torque Wrench, 10\u201360 Nm","price":49.99},"JCB-6474525":{"title":"JCB 1/2\" Mechanical Torque Wrench, 20-120Nm, Cr-V Steel","price":59.99},"JCB-6474535":{"title":"JCB 1/2\" Mechanical Torque Wrench Drive (40\u2013220 Nm)","price":79.99},"JCB-6474660":{"title":"JCB 1/2\" Mechanical Torque Wrench, 60\u2013330 Nm","price":84.99},"JCB-64761240":{"title":"JCB 3/4\" Mechanical Torque Wrench, 200\u2013800 Nm, Calibrated and Non-slip, Cr-V Steel","price":279.99},"JCB-68262-5MPB":{"title":"JCB 3/4'' and 1'' Impact Tool and Socket Set","price":129.99},"JCB-68262-9MPB":{"title":"JCB 26 Piece Impact Socket Set, Ratchet Tool and Extension Bar Set, 3/4\" Drive","price":129.99},"JCB-6PC-SD":{"title":"JCB 6 Piece Screwdriver Set","price":13.49},"JCB-79324":{"title":"JCB 24mm Single Ring Slogging Spanner, Cr-V Steel","price":14.99},"JCB-79327":{"title":"JCB 27mm Single Ring Slogging Spanner, Cr-V Steel","price":15.99},"JCB-79330":{"title":"JCB 30mm Single Ring Slogging Spanner Tools, Cr-V Steel","price":16.99},"JCB-79332":{"title":"JCB 32mm Single Ring Slogging Spanner, Cr-V Steel","price":8.99},"JCB-79334":{"title":"JCB 34mm Single Ring Slogging Spanner, Cr-V Steel","price":9.99},"JCB-79336":{"title":"JCB 36mm Single Ring Slogging Spanner, Cr-V Steel","price":12.99},"JCB-79346":{"title":"JCB 46mm Single Ring Slogging Spanner, Cr-V Steel","price":19.99},"JCB-79350":{"title":"JCB 50mm Single Ring Slogging Spanner, Cr-V Steel","price":20.99},"JCB-79360":{"title":"JCB 60mm Single Ring Slogging Spanner, Cr-V Steel","price":25.99},"JCB-79375":{"title":"JCB 75mm Single Ring Slogging Spanner, Cr-V Steel","price":41.99},"JCB-79380":{"title":"JCB 80mm Single Ring Slogging Spanner, Cr-V Steel","price":49.99},"JCB-79385":{"title":"JCB 85mm Single Ring Slogging Spanner, Cr-V Steel","price":64.99},"JCB-79390":{"title":"JCB 90mm Single Ring Slogging Spanner, Cr-V Steel","price":69.99},"JCB-933T1":{"title":"JCB 26 Piece Press and Pull Sleeve Kit, Universal Fit","price":129.99},"JCB-933T2":{"title":"JCB 27 Piece Silent Block, Bush, and Bearing Puller Kit, Universal Fit","price":119.99},"JCB-ADJWR-300":{"title":"JCB 300mm 12'' Adjustable Wrench, Heavy-Duty Forged Steel","price":10.99},"JCBALUSPA":{"title":"JCB 600mm Aluminium Spazzle, Precision Levelling and Surface Preparation","price":34.99},"JCBAMF1RCBB":{"title":"2025  Aston Martin Aramco Formula One\u2122 Team x JCB 42\u201d Steel 11 Drawer Roller Cabinet with Hardwood Worktop","price":1199.0},"JCBAMF1STACK":{"title":"2025 Aston Martin Aramco Formula One\u00ae Team x JCB Roller Cabinet and Top Tool Chest Stack","price":1529.1},"JCBAXE01":{"title":"JCB 14\u2019\u2019 (32cm) Multitask Camping Axe, Ergonomic TPR Grip, Lightweight, Fiberglass Handle, Protective Carrying Sheath","price":15.49},"JCBAXE02":{"title":"JCB Splitting Axe, 20\u201d (50cm) Reinforced Fiberglass Handle, Ergonomic Anti-Slip Grip, Protective Sheath Included","price":21.99},"JCBAXE03":{"title":"JCB Universal Chopping Axe, 28\u201d (71cm), Fiberglass Handle, Ergonomic Hooked Grip, Protective Sheath","price":25.99},"JCBAXE04":{"title":"JCB Splitting Axe Pro, 28\u201d (71cm), Fiberglass Handle, Ergonomic Design, Protective Sheath","price":28.99},"JCBAXE05":{"title":"JCB Splitting Axe Pro XL, 36\u201d (92cm) Heavy-Duty Fiberglass Handle, Ergonomic Hooked Grip, Protective Sheath","price":37.99},"JCB-B1339":{"title":"JCB 75 Tonne Truck King-Pin Press With Air Pump and Trolley","price":4999.0},"JCBBDRSET01":{"title":"JCB Solid Forged Lightweight Border Fork And Border Spade Set","price":59.99},"JCBBF01":{"title":"JCB Professional Border Fork High Carbon Steel 4 Prong Head","price":19.99},"JCBBHLRCBB":{"title":"JCB 42\u2019\u2019 Roller Tool Cabinet, 11 Drawers, Steel with Hardwood Worktop and Backhoe Loader Wrap","price":1034.1},"JCBBHLSTACK":{"title":"JCB 42\u2019\u2019 Roller Cabinet and Top Tool Chest Stack with Backhoe Loader Wrap","price":1484.1},"JCB-BL-1050":{"title":"JCB 1\u201d Square Drive Air Impact Wrench 4, 4000Nm Max Working Torque","price":499.99},"JCBBS01":{"title":"JCB Professional Border Spade, Carbon Steel Blade,  Heavy-duty Contractor Tool","price":18.49},"JCBCB01":{"title":"JCB 1500mm / 60\u2019\u2019 Chisel and Point Crowbar Heavy-duty Steel Shaft","price":29.99},"JCB-CBPLR-180":{"title":"JCB 180mm 7'' Combination Pliers, Heavy-Duty Steel Head","price":7.49},"JCBCF01":{"title":"JCB 190 x 280mm Professional Solid Forged Contractor Fork, Heavy-Duty Steel","price":40.0},"JCB-CH150120PE":{"title":"JCB 120mm / 4.72\u201d Heavy-duty Petrol Wood Chipper 457cc, 15hp 4-Stroke, Electric Start","price":1699.99},"JCB-CH75100P":{"title":"JCB 100mm /4\u201d Heavy-duty Petrol Wood Chipper 7.5hp, 224cc 4-Stroke","price":999.99},"JCB-CM150E":{"title":"JCB Electric 230V 134L Seam Welded Cement Mixer 550W 100L Working Capacity","price":537.0},"JCB-CM150E-110":{"title":"JCB 110V 134L Seam Welded Tip Up Cement Mixer 550W Electric Motor","price":545.0},"JCB-CM150P":{"title":"JCB Petrol 133cc 134L Seam Welded Cement Mixer 100L Working Capacity","price":799.0},"JCB-CMH150P":{"title":"JCB Cement Mixer Honda GX160 Petrol Engine 134L Seam Welded Drum 100L Working Capacity","price":949.0},"JCBCRK01":{"title":"JCB 170cm Contractors Rake, 16 Teeth Carbon Steel","price":34.99},"JCBDM01":{"title":"JCB 400 x 180 /110mm Blade Grafting Spade (Newcastle Style) Drain Master, Professional Solid Forged","price":21.99},"JCBDS01":{"title":"JCB 180 x  280mm Blade Professional Solid Forged Treaded Garden Spade","price":18.99},"JCBDUHO01":{"title":"JCB 150cm Tubular Steel Dutch Hoe, 2.4kg, 15 x 13cm Head","price":11.99},"JCB-DWSAW":{"title":"JCB Drywall Saw 150mm / 6\", 65Mn Steel Blade, Triple Ground Teeth","price":7.49},"JCB-E225P":{"title":"JCB 7.5hp 19.05mm, \u00be\u201d Petrol Engine, 224cc, 4 Stroke, OHV, Horizontal Straight Shaft","price":159.99},"JCB-E460P":{"title":"JCB 15hp 25.4mm 1\u201d Petrol Engine, 457cc, 4 Stroke, OHV, Horizontal Straight Shaft","price":289.99},"JCB-E460PE":{"title":"JCB 15hp 25.4mm 1\u201d Petrol Engine, 457cc, 4 Stroke, OHV, Electric Start Horizontal Straight Shaft","price":349.99},"JCBEXCRCBB":{"title":"JCB 42\u2019\u2019 Roller Tool Cabinet, 11 Drawers, Steel with Hardwood Worktop and Excavator Wrap","price":1034.1},"JCBEXCSTACK":{"title":"JCB 42\u2019\u2019 Roller Cabinet and Top Tool Chest Stack with Excavator Wrap","price":1484.1},"JCB-FDC115-40-10PK":{"title":"JCB Metal 36 Grit Flap Discs 115mm (4 1/2'') x 22.23mm, 10 Pack","price":14.99},"JCB-FDC115-60-10PK":{"title":"JCB Metal 60 Grit Flap Discs 115mm (4 1/2'') x 22.23mm, 10 Pack","price":14.99},"JCB-FDC115-80-10PK":{"title":"JCB Metal 80 Grit Flap Discs 115mm (4 1/2'') x 22.23mm, 10 Pack","price":14.99},"JCBFG01":{"title":"JCB 125 x 260 mm Fencing Drain / Grafting Spade, Carbon Steel Blade","price":32.99},"JCBFSTRCBB":{"title":"JCB 42\u2019\u2019 Roller Tool Cabinet, 11 Drawers, Steel with Hardwood Worktop and Fastrac Tractor Wrap","price":1034.1},"JCBFSTSTACK":{"title":"JCB 42\u2019\u2019 Roller Cabinet and Top Tool Chest Stack with Fastrac Tractor Wrap","price":1484.1},"JCB-G3600P":{"title":"JCB 3.6kW / 4.5kVA Petrol Site Generator 115V / 230V 7.5hp 224cc JCB Engine, Recoil Pull Start| JCB-G3600P","price":399.99},"JCB-G8000PE":{"title":"JCB 7.9kW / 9.8kVA Petrol Site Generator, 115V / 230V 15hp 457cc JCB Engine, Recoil & Electric Start","price":849.99},"JCBGDNSET01":{"title":"JCB Solid Forged Garden Set","price":61.99},"JCBGF01":{"title":"JCB 4 Prong Professional Garden Fork, 195 x 290mm Blade","price":20.99},"JCBGM01":{"title":"JCB 5lb Grubbing Mattock 85mm and 55mm Cutter, Heavy-Duty Steel Blade","price":22.49},"JCBGR01":{"title":"JCB 12 Teeth Garden Rake, 150cm x 30cm Head, Tubular Steel","price":14.99},"JCBHBF01":{"title":"JCB Heritage Border Fork","price":23.99},"JCBHBS01":{"title":"JCB 200 x 100 mm Heritage Border Spade, Heavy-Duty Carbon Steel Blade, Ash Wood Split YD Handle","price":19.99},"JCBHDUHO01":{"title":"JCB 130 x 150 mm Heritage Garden Hoe, Carbon Steel Blade, Ash Handle","price":14.99},"JCBHET01":{"title":"JCB Heritage Lawn Edging Tool Wide Hilt","price":22.99},"JCBHFF11":{"title":"JCB Heritage 3 Prong Hand Fork, Heavy-Duty Steel, Ash Wood Handle","price":9.99},"JCBHFT11":{"title":"JCB Heritage Hand Trowel, Heavy-Duty 80 x 170mm Steel Blade, Ash Wood Handle","price":9.99},"JCBHGF01":{"title":"JCB 4 Prong Carbon Steel Heritage Garden Fork","price":26.99},"JCBHGR01":{"title":"JCB 12 Teeth Heritage Garden Rake, Heavy-duty Carbon Steel and Ash Wood Shaft","price":22.99},"JCBHGS01":{"title":"JCB 180mm x 280mm Heritage Garden Spade, Heavy-Duty Steel Blade, Ash Wood Split YD Handle","price":23.99},"JCBHLR01":{"title":"JCB 20 Teeth Heritage Lawn Rake 520mm Carbon Steel and Ash Handle","price":18.99},"JCBHTSET01":{"title":"JCB Heritage High-Carbon Steel Forged Hand Trowel and Fork Set","price":25.0},"JCB-HTSET-30PC":{"title":"JCB 30 Piece Hand Tool Set, Heavy-Duty Kit Case","price":54.99},"JCB-HTSET-COMP":{"title":"JCB Hand Tool Set, Saws, Screwdrivers, Pliers, Wrench and Knife in 20\" Kit Bag","price":70.0},"JCBJCAN10":{"title":"JCB 10L Jerry Can, Heavy-Duty 0.8mm Steel","price":26.99},"JCBJCAN20":{"title":"JCB Professional Jerry Can 20L, Heavy-Duty 0.8mm Steel","price":39.99},"JCB-MCUT115-6-10PK":{"title":"JCB Metal Cutting Discs 115mm (4 1/2'') x 3 x 22.23mm, 10 Pack","price":9.99},"JCBMF11":{"title":"JCB 32'' 4 Prong Professional Manure Fork T Handle Heavy-Duty Steel","price":16.99},"JCBMF12":{"title":"JCB 4 Prong Professional Manure Fork D Handle Heavy-Duty Steel","price":13.99},"JCBMF13":{"title":"JCB 48\" Professional Manure Fork Straight Handle Heavy-Duty Steel","price":29.99},"JCB-MGR115-6-5PK":{"title":"JCB Metal Grinding Discs 115mm (4 1/2'')  x 22.23mm Metal Grinding Discs, 5 Pack","price":7.99},"JCBPA11":{"title":"JCB 7lb Chisel and Point Pick Axe - Professional Construction Tools","price":20.99},"JCB-PSAW-9TPI":{"title":"JCB  560mm 22'' Panel Saw 9TPI, SK5 1mm Steel Blade, Triple Ground Teeth","price":9.99},"JCB-PTA-100":{"title":"JCB 100 Piece Drill Bit Set In Storage Case","price":27.99},"JCB-PTA-12RS":{"title":"JCB 12 Piece Reciprocating Saw Blade Set BIM Blades","price":27.99},"JCB-PTA-40":{"title":"JCB 40 Piece Combination Drill Bits and Accessory Set","price":19.99},"JCB-PTA-55":{"title":"JCB 55PC Combination Drill Bit Set","price":27.99},"JCB-PTA-CD12":{"title":"JCB 12 Piece 115mm 4 1/2\" Cutting for Metal,Stone and Steel Discs","price":12.49},"JCB-PTA-IM13":{"title":"JCB 13 Piece Impact Bit Set","price":11.99},"JCB-PTA-IM21":{"title":"JCB 21 Piece Impact Drill Bit Set, Steel, Universal Fit, Phillips, Pozi and Torx, Adapter & Quick Lock Function| JCB-PTA-IM21","price":22.49},"JCB-PTA-JS18":{"title":"JCB 18 Piece Jigsaw Blade Kit, Universal T-Shank Fit","price":16.99},"JCB-PTA-MT8":{"title":"JCB  8 Piece Universal Fit Multi Tool Blade Set","price":22.49},"JCB-PW7532P":{"title":"JCB Petrol Pressure Washer 3100psi / 213bar,  Annovi Reverberi Triplex AR Pump, 10.7L/min Flow Rate,  224cc JCB Engine","price":657.0},"JCB-R1339":{"title":"JCB 75 Tonne Truck King-Pin Press with Hand Pump 430mm Ground Clearance","price":1999.0},"JCBRCBB":{"title":"JCB Classic Design 42\u2019\u2019 Roller Tool Cabinet, 11 Drawers, Steel with Hardwood Worktop","price":899.1},"JCB-RP7408":{"title":"JCB 1\u20442'' Automotive Air Ratchet Wrench, 68Nm Max Working Torque","price":49.99},"JCB-RP7412":{"title":"JCB 3\u20448'' Automotive Air Ratchet Wrench, 68Nm Max Working Torque","price":44.99},"JCB-RP7414":{"title":"JCB 1\u20444'' Square Drive Automotive Air Ratchet Wrench, 36Nm Max Working Torque","price":39.99},"JCB-RP7460":{"title":"JCB Air Impact Wrench \u00be\u201d Square Drive, 1800Nm Max Working Torque","price":159.99},"JCB-RP7463":{"title":"JCB 1\u201d Square Drive Air Impact Wrench, 2000Nm Max Working Torque","price":279.99},"JCB-RP7495":{"title":"JCB 1\u201d Square Drive Air Impact Wrench, 3480Nm Max Working Torque","price":329.99},"JCB-RP9510":{"title":"JCB Air Impact Wrench 1\u20442'' Square Drive, 1450Nm Max Working Torque","price":109.99},"JCB-RP9510-KIT":{"title":"JCB \u00bd\u201d Square Drive Air Impact Wrench with Socket Set, 1450Nm Max Working Torque","price":124.99},"JCB-RP9515":{"title":"JCB Air Impact Wrench 1\u20442'' Square Drive, 610Nm / 1200Nm Torque","price":89.99},"JCB-RP9515-KIT":{"title":"JCB 1\u20442'' Square Drive Air Impact Wrench with Socket Set, 610 / 1200Nm Torque","price":99.99},"JCBSC12":{"title":"JCB 200mm Professional Spring Steel Floor Scraper, Heavy-Duty Steel","price":26.99},"JCBSC13":{"title":"JCB 450mm 18\u2019\u2019 Long Handled Floor Scraper,  Heavy-duty Spring Steel Blade","price":26.99},"JCBSC14":{"title":"JCB 250x170mm Blade Mutt Scraper, Tubular Steel Handle","price":26.99},"JCB-SDSCH-PK":{"title":"JCB SDS Plus Chisels Twin Pack, 250mm Pointed, 20x250mm Flat Chisel","price":10.0},"JCB-SH140D":{"title":"JCB 126,250BTU / 37kW Diesel Space Heater, 800m\u00b3 Coverage, Kerosene or Diesel, Thermostat","price":289.99},"JCB-SH215D":{"title":"JCB 215,000BTU / 63kW Diesel Space Heater 1300m\u00b3 Coverage, Diesel or Kerosene, Thermostat","price":349.99},"JCB-SH70D":{"title":"JCB 70,000BTU / 20kW Diesel Space Heater, 496m\u00b3 Coverage, Kerosene or Diesel, Thermostat","price":239.99},"JCB-SITESYS-2DW":{"title":"JCB 2 Drawer Site System, 20kg Load, 28L Capacity Tool Storage Box","price":89.99},"JCB-SITESYS-3DW":{"title":"JCB 3 Drawer Site System, 20kg Load, 26.4L Capacity Tool Storage Box","price":94.99},"JCB-SITESYS-C":{"title":"JCB Site System Rolling Tool Storage Base Box, 9'' Wheels, 57.5L / 72kg Capacity","price":109.99},"JCB-SITESYS-C3D":{"title":"JCB Site System 3-Drawer Rolling Tool Box, 9\" Wheels, 26.4L / 15kg Capacity","price":119.99},"JCB-SITESYS-CO":{"title":"JCB Site System Clear Organiser, 10 Bins, 4 Dividers, 20kg Load, 13.17L Capacity for Hardware and Tool Storage","price":39.99},"JCB-SITESYS-CR":{"title":"JCB Site System Crate, 30Kg Load, 33.8L Capacity, Tool Storage","price":44.99},"JCB-SITESYS-CS":{"title":"JCB Site System Organiser Case, 16.1L Volume, 36kg Capacity","price":49.99},"JCB-SITESYS-OR":{"title":"JCB Half Organiser Site System, 14kg Load, 4.3L Capacity, for Hardware and Tool Accessories Storage","price":29.99},"JCB-SITESYS-ST":{"title":"JCB Site System, 3-Piece Modular Tool Storage, Box and Organiser with Cart, 9\u2019\u2019 Wheel","price":179.99},"JCB-SITESYS-ST-2":{"title":"JCB Site System 5-Piece Tool Storage Set, Heavy-Duty Modular Toolboxes","price":199.99},"JCB-SITESYS-TB":{"title":"JCB Site System Tool Storage Box, 37.4L Volume, 54kg Capacity","price":69.99},"JCBSM2S11":{"title":"JCB 250 x 300mm Square Mouth Site Master Shovel, Heavy-Duty Steel Blade","price":18.99},"JCBSM2T01":{"title":"JCB 230-210 x 305mm Professional Tapered Mouth Site Master Shovel, Heavy-Duty Steel Blade","price":17.99},"JCBSPO20":{"title":"JCB 25cm Jerry Can Metal Spout, Heavy-Duty 0.8mm Steel","price":9.99},"JCBSS2S01":{"title":"JCB  250 x 300mm Professional Square Mouth Site Shovel, Heavy-Duty Steel","price":15.99},"JCB-SSCUT115-1.2-20PK":{"title":"JCB Metal Cutting Discs 115mm (4 1/2'') x 1.2 x 22.23mm, 20 Pack","price":12.99},"JCB-SSCUT125-1-25PK":{"title":"JCB Metal Cutting Discs 125mm (5'') x 1 x 22.23mm, 25 Pack","price":15.99},"JCBSTACK":{"title":"JCB Classic Design 42\u2019\u2019 Roller Cabinet and Top Tool Chest Stack","price":1349.1},"JCB-SWDVR-35PC":{"title":"JCB 35 Piece Screwdriver Set, Heavy-duty S2 Steel","price":28.99},"JCB-T24541":{"title":"JCB 450kg Capacity Engine and Gearbox Stand, Heavy-Duty Swivel","price":149.99},"JCB-T25671":{"title":"JCB 560 kg Capacity Engine and Gearbox Stand, Heavy-Duty Swivel","price":169.99},"JCB-T26801":{"title":"JCB 680 kg Capacity Engine and Gearbox Stand, Heavy-Duty Swivel","price":199.99},"JCB-T410001":{"title":"JCB Tools 10 Tonne Axle Stand Set (x2), 455-705 mm Maximum Lift","price":129.99},"JCB-T70401S":{"title":"JCB 4 Tonne Portable Hydraulic Jack Auto Body Repair Kit with Storage Case","price":199.99},"JCB-T71002L":{"title":"JCB 10 Tonne Portable Hydraulic Jack Auto Body Repair Kit with Storage Case","price":259.99},"JCB-T830028":{"title":"JCB 3 Tonne Hydraulic Long Trolley Jack, Heavy-duty, 525mm Max. Lift","price":349.99},"JCB-T83502":{"title":"JCB 3 Tonne Hydraulic Trolley Jack, Quick Lift Pedal, 500mm Max Height, and Rubber Pad for Vehicle Protection","price":169.99},"JCB-T83508D":{"title":"JCB 3 Tonne Hydraulic Trolley Jack, low-Profile, 98-535 mm Lift, Double Pump","price":199.99},"JCB-TAPE-TWIN":{"title":"JCB Tape Measure Twin Pack","price":14.99},"JCB-TCT-2PC":{"title":"JCB 2 Piece 165mm /  6.5\" TCT Circular Saw Blade Set","price":29.99},"JCB-TH22504":{"title":"JCB 2.25 Tonne Automotive Hydraulic Trolley Jack","price":89.99},"JCB-TH31501":{"title":"JCB 1.5 Tonne Low-Profile, Double-Pump, Aluminium Racing Jack","price":129.99},"JCB-TH32006":{"title":"JCB 1.5 Tonne Low-Profile Double-Pump Long Jack","price":219.99},"JCB-TH32506S":{"title":"JCB 2.5 Tonne Off-Road SUV Double-Pump Aluminium Trolley Jack","price":349.99},"JCB-TH32515":{"title":"JCB 2.5 Tonne Low-Profile Double-Pump Trolley Jack","price":149.99},"JCB-TH33007":{"title":"JCB 3 Tonne Double-Pump Hydraulic Trolley Jack","price":129.99},"JCB-TH33013":{"title":"JCB 3 Tonne Low-Profile Double-Pump Trolley Jack","price":167.99},"JCB-TH52002C":{"title":"JCB 2 Tonne Automotive Ratchet Axle Stand Set","price":28.99},"JCB-TH53003E":{"title":"JCB 3 Tonne Automotive Ratchet Axle Stand Set","price":34.99},"JCB-TH56002A":{"title":"JCB 6 Tonne Automotive Ratchet Axle Stand Set","price":64.99},"JCB-TH72004":{"title":"JCB 2 Tonne Foldable Hydraulic Engine Crane","price":299.0},"JCB-TH902001":{"title":"JCB 2 Tonne Bottle Jack, Heavy-duty Jack for Cars, Lift 172-372mm","price":35.99},"JCB-TH90304":{"title":"JCB 3 Tonne Automotive Hydraulic Bottle Jack, 363mm Maximum Lift","price":34.99},"JCB-TH903501":{"title":"JCB 3.5 Tonne Heavy-Duty Automotive Hydraulic Bottle Jack, 372mm Maximum Lift","price":44.99},"JCB-TH905001":{"title":"JCB 5 Tonne Heavy-Duty Automotive Hydraulic Bottle Jack, 474mm Maximum Lift","price":64.99},"JCB-TH90504":{"title":"JCB 5 Tonne Automotive Hydraulic Bottle Jack, 402mm Maximum Lift","price":44.99},"JCB-TH908001":{"title":"JCB 8 Tonne Heavy-Duty Automotive Hydraulic Bottle Jack, 488mm Maximum Lift","price":89.99},"JCB-TH910001":{"title":"JCB 10 Tonne Heavy-Duty Automotive Hydraulic Bottle Jack, 488mm Maximum Lift","price":99.99},"JCB-TH91004":{"title":"JCB 10 Tonne Automotive Hydraulic Bottle Jack, 450mm Maximum Lift","price":54.99},"JCB-TH915001":{"title":"JCB 15 Tonne Heavy-Duty Automotive Hydraulic Bottle Jack, 508mm Maximum Lift","price":109.99},"JCB-TH91504":{"title":"JCB 15 Tonne Automotive Hydraulic Bottle Jack, 460mm Maximum Lift","price":64.99},"JCB-TH920001":{"title":"JCB 20 Tonne Heavy-Duty Automotive Hydraulic Bottle Jack, 525mm Maximum Lift","price":119.99},"JCB-TH92004":{"title":"JCB 20 Tonne Automotive Hydraulic Bottle Jack, 450mm Maximum Lift","price":74.99},"JCB-TH930001":{"title":"JCB 30 Tonne Heavy-Duty Automotive Hydraulic Bottle Jack, 510mm Maximum Lift","price":169.99},"JCB-TH93204":{"title":"JCB 32 Tonne Automotive Hydraulic Bottle Jack, 420mm Maximum Lift","price":129.99},"JCB-TH95004":{"title":"JCB 50 Tonne Automotive Hydraulic Bottle Jack, 420mm Maximum Lift","price":159.99},"JCBTLHRCBB":{"title":"JCB 42\u2019\u2019 Roller Tool Cabinet, 11 Drawers, Steel with Hardwood Worktop and Telehandler Wrap","price":1034.1},"JCBTLHSTACK":{"title":"JCB 42\u2019\u2019 Roller Cabinet and Top Tool Chest Stack with Telehandler Loader Wrap","price":1484.1},"JCB-TQ12007":{"title":"JCB 12 Tonne Hydraulic Bottle Jack, 500 mm Maximum lifting height","price":139.99},"JCB-TQ20007":{"title":"JCB 20 Tonne Hydraulic Bottle Jack, Heavy-duty automotive, 500mm Maximum Lift","price":169.99},"JCB-TQ22001":{"title":"JCB 22 Tonne Hydraulic Trolley Jack, 430mm Maximum Lift","price":379.99},"JCB-TQ30007":{"title":"JCB 30 Tonne Hydraulic Air Bottle Jack Automotive 500mm Max Lift","price":199.99},"JCB-TX12002S":{"title":"JCB 1.5 Tonne Automotive Hydraulic Wheel Removal Trolley 750mm Maximum Height","price":999.99},"JCB-TX9009":{"title":"JCB 9\u201d Automotive Vehicle Positioning Jack 680kg Maximum Load Capacity","price":149.99},"JCB-TX9012":{"title":"JCB 12\u201d Hydraulic Automotive Vehicle Positioning Jack 680kg Maximum Load Capacity","price":159.99},"JCB-TX9012L":{"title":"JCB 12\u201d Hydraulic Automotive Vehicle Positioning Jack with Aluminium Rollers 680kg Maximum Load Capacity","price":169.99},"JCB-TY20001":{"title":"JCB 20 Ton Hydraulic Press, Heavy-duty Steel","price":579.99},"JCB-TY20002":{"title":"JCB Pneumatic-Hydraulic Press 20 Tonne","price":619.99},"JCB-TY30002":{"title":"JCB 30 Ton Pneumatic-Hydraulic Press, Heavy-duty Steel","price":899.99},"JCB-TY40001":{"title":"JCB 40 Ton Pneumatic-Hydraulic Press","price":1299.99},"JCB-TZ100001":{"title":"JCB 10 Tonne Axle Stand, Automotive Repair, 450-698mm Maximum Lift","price":119.99},"JCB-TZ100002":{"title":"JCB 10 Tonne Axle Stand, 450-698mm Lift Automotive Tool","price":169.99},"JCB-TZ150001":{"title":"JCB 15 Tonne Axle Stand, 445-631mm Lifting Height","price":139.99},"JCB-TZ150002":{"title":"JCB 15 Tonne Vehicle Support Stand ,1077mm Lift","price":239.99},"JCB-TZ200011":{"title":"JCB 20 Tonne Vehicle Axle Stand, 410-600mm Lift","price":199.99},"JCB-TZ200012":{"title":"JCB 20 Tonne Vehicle Axle Stand, 665-1090mm Maximum Lift","price":249.99},"JCB-TZ250001":{"title":"JCB 25 Tonne Heavy-Duty Axle Stand, 415-539mm Maximum Lift","price":139.99},"JCB-TZ250002":{"title":"JCB 25 Tonne Vehicle Axle Stand Set (2x), 680-968mm Maximum Lift","price":189.99},"JCB-TZ830018":{"title":"JCB 2.5 Tonne Low-Profile Hydraulic Trolley Jack","price":149.99},"JCB-TZ84007":{"title":"JCB 3.5 Tonne Hydraulic Jack, Low-Profile, Quick-lift, Double-Piston","price":219.99},"JCB-TZA830003":{"title":"JCB 3 Tonne Hydraulic Trolley Jack, Low-Profile, 508mm Maximum Lift","price":189.99},"JCB-WB136":{"title":"JCB W-BOXX 136 Power Tool Case Storage, 44.5 x 40.5 x 13.6cm","price":29.99},"JCB-WP50":{"title":"JCB 50mm 2\u2019\u2019 / 50mm Professional Petrol Water Pump, 466L/min, 7.5hp, 224cc, 4-Stroke","price":199.99},"JCB-WP80":{"title":"JCB 80mm 3\u2019\u2019 / 75mm Professional Petrol Water Pump, 966L/min, 7.5hp,  244cc, 4-Stroke","price":214.99},"JCB-WP80T":{"title":"JCB 80mm 3\u2019\u2019 / 75mm Professional Petrol Trash / Dirty Water Pump, 1000L/min, 7.5hp, 224cc, 4-Stroke","price":259.99},"JCBYS01":{"title":"JCB 250 x 320mm Square Open Socket Yard Shovel, Carbon Steel Forged Blade","price":13.99}};
+
+// Sorted SKU list for autocomplete (SKU + title pairs)
+const PRODUCT_LIST = Object.entries(PRODUCT_DB).map(([sku,p])=>({sku,title:p.title,price:p.price}))
+  .sort((a,b)=>a.sku.localeCompare(b.sku));
+
+function lookupProduct(sku){
+  return PRODUCT_DB[sku] || PRODUCT_DB[Object.keys(PRODUCT_DB).find(k=>k.toLowerCase()===sku.toLowerCase())] || null;
+}
+
+// ─── STORAGE — version-safe with forward migration ────────────────────────────
+const STORAGE_KEY = 'influence_v4';
+const LEGACY_KEYS = ['influence_v3','influence_v2','influence_v1'];
+
+function saveLocal(){
+  try{
+    const save = {...state, _version: 4, _savedAt: new Date().toISOString()};
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(save));
+  }catch(e){console.warn('saveLocal failed',e);}
+}
+
+function loadLocal(){
+  try{
+    // Try current key first
+    let raw = localStorage.getItem(STORAGE_KEY);
+    let source = STORAGE_KEY;
+    // Fall back through legacy keys — migrate forward
+    if(!raw){
+      for(const k of LEGACY_KEYS){
+        raw = localStorage.getItem(k);
+        if(raw){ source = k; break; }
+      }
+    }
+    if(!raw) return;
+    const parsed = JSON.parse(raw);
+    // Deep merge — never overwrite settings structure if keys missing
+    state = {
+      ...state,
+      ...parsed,
+      settings: { ...state.settings, ...(parsed.settings||{}) }
+    };
+    // If migrated from old key, resave under new key and preserve old for safety
+    if(source !== STORAGE_KEY){
+      console.log('[Storage] Migrated from', source, '→', STORAGE_KEY);
+      saveLocal();
+    }
+  }catch(e){console.warn('loadLocal failed',e);}
+}
+
+// ─── SHEETS SYNC ──────────────────────────────────────────────────────────────
+let syncTimer=null;
+function debouncedSync(){clearTimeout(syncTimer);syncTimer=setTimeout(()=>pushToSheets(),2000)}
+
+async function pushToSheets(){
+  if(!state.settings.sheetsSyncEnabled||!state.settings.sheetsUrl)return;
+  setSyncState('syncing');
+  try{
+    const payload=JSON.stringify({action:'save',influencers:state.influencers});
+    console.log('[Sheets] Pushing',state.influencers.length,'influencer(s),',payload.length,'bytes');
+
+    // Apps Script POSTs are unreliable from browsers (302 redirect drops the body).
+    // The only guaranteed method is a GET with the data as a URL-encoded parameter.
+    // Apps Script receives it via e.parameter.data
+    const url=state.settings.sheetsUrl+'?data='+encodeURIComponent(payload)+'&t='+Date.now();
+    const r=await fetch(url,{redirect:'follow'});
+    const text=await r.text();
+    console.log('[Sheets] Push response:',text.slice(0,200));
+    let parsed=null;
+    try{parsed=JSON.parse(text);}catch(e){}
+    if(parsed&&parsed.status==='ok'){
+      setSyncState('synced');
+    } else {
+      console.warn('[Sheets] Unexpected response:',text.slice(0,200));
+      setSyncState('error');
+    }
+  }catch(e){console.error('[Sheets] Push error:',e);setSyncState('error');}
+}
+
+async function pullFromSheets(showMsg=true){
+  if(!state.settings.sheetsUrl){toast('No Sheets URL configured','error');return;}
+  setSyncState('syncing');
+  try{
+    const r=await fetch(state.settings.sheetsUrl+'?action=load&t='+Date.now(),{redirect:'follow'});
+    const text=await r.text();
+    let data;
+    try{data=JSON.parse(text)}catch(e){
+      console.error('Sheets parse error, raw response:',text.slice(0,300));
+      setSyncState('error');
+      toast('Sheets returned invalid data — re-deploy your Apps Script (see Settings guide)','error');
+      return;
+    }
+    if(data&&data.influencers){
+      state.influencers=data.influencers;
+      saveLocal();renderAll();
+      if(showMsg)toast('Synced from Google Sheets ✓','success');
+    }else if(data&&data.status==='empty'){
+      if(showMsg)toast('Sheet is empty — data will save automatically when you make changes','');
+    }else{
+      if(showMsg)toast('Sheet is empty — add influencers and they will save automatically','');
+    }
+    setSyncState('synced');
+  }catch(e){
+    console.error('Sheets pull error',e);
+    setSyncState('error');
+    if(showMsg)toast('Could not reach Sheets — check URL and deployment settings','error');
+  }
+}
+
+function setSyncState(s){
+  const dot=document.getElementById('syncDot');
+  if(!dot)return;
+  dot.className='sync-dot'+(s==='syncing'?' syncing':s==='error'?' off':'');
+}
+
+// ─── YOUTUBE API ──────────────────────────────────────────────────────────────
+async function fetchYouTubeStats(url){
+  const key=state.settings.youtubeApiKey;
+  if(!key)return null;
+  const m=url.match(/(?:v=|youtu\.be\/|shorts\/)([a-zA-Z0-9_-]{11})/);
+  if(!m)return null;
+  try{
+    const r=await fetch(`https://www.googleapis.com/youtube/v3/videos?part=statistics&id=${m[1]}&key=${key}`);
+    const d=await r.json();
+    if(d.items&&d.items.length){
+      const s=d.items[0].statistics;
+      return{views:parseInt(s.viewCount||0),likes:parseInt(s.likeCount||0),comments:parseInt(s.commentCount||0)};
+    }
+  }catch(e){}
+  return null;
+}
+
+// ─── APIFY (TikTok + Instagram) ───────────────────────────────────────────────
+async function fetchApifyStats(platform, url){
+  const token=state.settings.apifyToken;
+  if(!token)return null;
+
+  let actorId, inputPayload;
+
+  if(platform==='TikTok'){
+    // Maintained TikTok scraper — tilde separator is the current Apify format
+    actorId='clockworks~tiktok-scraper';
+    inputPayload={postURLs:[url],resultsPerPage:1,shouldDownloadVideos:false,shouldDownloadCovers:false,shouldDownloadSubtitles:false};
+  }else if(platform==='Instagram'){
+    // apify/instagram-scraper accepts directUrls for both posts and reels.
+    // resultsType 'reels' works for /reel/ URLs; 'posts' for /p/ URLs.
+    const isReel=url.includes('/reel/');
+    actorId='apify~instagram-scraper';
+    inputPayload={
+      directUrls:[url],
+      resultsType: isReel ? 'reels' : 'posts',
+      resultsLimit:1,
+      maxRequestRetries:3
+    };
+  }else return null;
+
+  try{
+    // Start actor run
+    const startResp=await fetch(`https://api.apify.com/v2/acts/${actorId}/runs?token=${token}`,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(inputPayload)
+    });
+    if(!startResp.ok){
+      const errText=await startResp.text();
+      console.error(`Apify start failed (${startResp.status}):`,errText);
+      toast(`Apify error ${startResp.status} — check actor access & credits`,'error');
+      return null;
+    }
+    const startData=await startResp.json();
+    const runId=startData?.data?.id;
+    if(!runId){console.error('No runId from Apify',startData);return null;}
+
+    // Poll for completion — up to 90s (45 × 2s) to handle cold starts
+    for(let i=0;i<45;i++){
+      await new Promise(r=>setTimeout(r,2000));
+      const statusResp=await fetch(`https://api.apify.com/v2/actor-runs/${runId}?token=${token}`);
+      const statusData=await statusResp.json();
+      const status=statusData?.data?.status;
+      console.log(`Apify poll ${i+1}: ${status}`);
+
+      if(status==='SUCCEEDED'){
+        const dsId=statusData?.data?.defaultDatasetId;
+        const itemsResp=await fetch(`https://api.apify.com/v2/datasets/${dsId}/items?token=${token}&limit=1`);
+        const items=await itemsResp.json();
+        if(!items||!items.length){console.warn('Apify: run succeeded but dataset empty');return null;}
+        const item=items[0];
+        console.log('Apify raw item:',JSON.stringify(item).slice(0,500));
+
+        if(platform==='TikTok'){
+          return{
+            views: item.playCount||item.stats?.playCount||item.videoMeta?.playCount||0,
+            likes: item.diggCount||item.stats?.diggCount||item.authorMeta?.diggCount||0,
+            comments: item.commentCount||item.stats?.commentCount||0,
+            shares: item.shareCount||item.stats?.shareCount||0
+          };
+        }else{
+          // Instagram — handle both reel-scraper and post-scraper field names
+          const views =
+            item.videoPlayCount ||   // reel-scraper primary
+            item.playsCount ||       // reel-scraper alt
+            item.videoViewCount ||   // post-scraper
+            item.plays ||
+            0;
+          const likes =
+            item.likesCount ||
+            item.likes ||
+            item.edge_media_preview_like?.count ||
+            0;
+          const comments =
+            item.commentsCount ||
+            item.comments ||
+            item.edge_media_to_comment?.count ||
+            0;
+          const shares =
+            item.sharesCount ||
+            item.shares ||
+            item.reshareCount ||
+            0;
+          return{views,likes,comments,shares};
+        }
+      }
+      if(status==='FAILED'||status==='ABORTED'||status==='TIMED-OUT'){
+        console.error('Apify run ended with status:',status,statusData?.data?.statusMessage);
+        toast(`Apify run ${status.toLowerCase()} — check actor logs`,'error');
+        return null;
+      }
+    }
+    toast('Apify timed out (90s) — run may still be processing','warning');
+  }catch(e){console.error('Apify error',e);toast('Apify network error — see console','error');}
+  return null;
+}
+
+// ─── HELPERS ──────────────────────────────────────────────────────────────────
+function uid(){return Math.random().toString(36).slice(2)+Date.now().toString(36)}
+function initials(name){return name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2)}
+function colorFor(i){return AC[i%AC.length]}
+function fmtNum(n){if(n===null||n===undefined||n==='')return'—';n=Number(n);if(n>=1e6)return(n/1e6).toFixed(1)+'M';if(n>=1e3)return(n/1e3).toFixed(1)+'K';return Math.round(n).toLocaleString()}
+function fmtGBP(n){return'£'+Number(n||0).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function latestSnap(c){const s=c.snapshots||[];return s.length?s[s.length-1]:null}
+function firstSnap(c){const s=c.snapshots||[];return s.length>1?s[0]:null}
+function totalViews(inf){let v=0;(inf.content||[]).forEach(c=>{const s=latestSnap(c);if(s)v+=Number(s.views||0)});(inf.amplified||[]).forEach(a=>v+=Number(a.views||0));return v}
+function organicViews(inf){return(inf.content||[]).reduce((s,c)=>{const sn=latestSnap(c);return s+Number(sn?.views||0)},0)}
+function ampViews(inf){return(inf.amplified||[]).reduce((s,a)=>s+Number(a.views||0),0)}
+function ampFollowerGain(inf){return(inf.amplified||[]).reduce((s,a)=>s+Number(a.followerGain||0),0)}
+function totalFollowerGain(){return state.influencers.reduce((s,inf)=>s+ampFollowerGain(inf),0)}
+function calcCPM(inf){const r=Number(inf.rrp||0),v=totalViews(inf);if(!v||!r)return null;return(r/v)*1000}
+function platformIcon(p){return{YouTube:'▶',Instagram:'◈',TikTok:'♪',Facebook:'ƒ'}[p]||'●'}
+function coveredSKUs(inf){const s=new Set();(inf.content||[]).forEach(c=>(c.skus||[]).forEach(sk=>s.add(sk)));return s}
+
+function toast(msg,type=''){
+  const c=document.getElementById('toast');
+  const el=document.createElement('div');
+  el.className='toast-item '+type;el.textContent=msg;c.appendChild(el);
+  setTimeout(()=>el.remove(),3500);
+}
+
+// ─── GDPR ─────────────────────────────────────────────────────────────────────
+function gdprCheck(cb){
+  if(state.gdprDontRemind){cb();return;}
+  const mc=document.getElementById('modalContainer');
+  mc.style.display='block';
+  mc.innerHTML=`<div class="modal-backdrop">
+    <div class="modal" style="max-width:420px">
+      <h3>🔒 GDPR Reminder</h3>
+      <p style="font-size:13px;color:var(--text2);line-height:1.7;margin-bottom:16px">You are about to view personal contact information (name, address, email, phone). By proceeding you confirm you are accessing this data lawfully and in accordance with your organisation's data protection policy.</p>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:20px">
+        <input type="checkbox" id="gdprDont" style="width:14px;height:14px;accent-color:var(--accent)">
+        <label for="gdprDont" style="font-size:12px;color:var(--text2);cursor:pointer">Don't remind me again this session</label>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn ghost" onclick="closeModal()">Cancel</button>
+        <button class="btn primary" onclick="gdprAccept(${cb.toString().replace(/\n/g,' ')})">I confirm, show data</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function gdprAccept(cb){
+  if(document.getElementById('gdprDont')?.checked)state.gdprDontRemind=true;
+  closeModal();
+  if(typeof cb==='function')cb();
+}
+
+// ─── RENDER ───────────────────────────────────────────────────────────────────
+function renderAll(){
+  renderSidebar();
+  const page=document.body.dataset.page||'overview';
+  if(page==='overview')renderOverview();
+  else if(page==='influencer')renderInfluencer();
+  else if(page==='settings')renderSettings();
+  else if(page==='guide')renderGuide();
+}
+
+function renderSidebar(){
+  const el=document.getElementById('sidebarInfluencers');
+  if(!state.influencers.length){el.innerHTML='<div style="padding:10px;font-size:12px;color:var(--text3)">None yet</div>';return;}
+  el.innerHTML=state.influencers.map((inf,i)=>{
+    const c=colorFor(i);
+    return`<div class="inf-item${state.selectedId===inf.id?' active':''}" onclick="selectInfluencer('${inf.id}')">
+      <div class="inf-avatar" style="background:${c.bg};color:${c.tx}">${initials(inf.handle||inf.name||'?')}</div>
+      <div class="inf-meta">
+        <div class="inf-name">@${inf.handle||inf.name}</div>
+        <div class="inf-brand">${inf.brand||'No brand'}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function showPage(page){
+  document.body.dataset.page=page;
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  const el=document.getElementById('nav-'+page);if(el)el.classList.add('active');
+  if(page==='overview')renderOverview();
+  else if(page==='settings')renderSettings();
+  else if(page==='guide')renderGuide();
+}
+
+function selectInfluencer(id){
+  state.selectedId=id;document.body.dataset.page='influencer';
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  saveLocal();renderSidebar();renderInfluencer();
+}
+
+// ─── OVERVIEW ─────────────────────────────────────────────────────────────────
+function renderOverview(){
+  const main=document.getElementById('mainArea');
+  const totalRRP=state.influencers.reduce((s,i)=>s+Number(i.rrp||0),0);
+  const totalV=state.influencers.reduce((s,i)=>s+totalViews(i),0);
+  const avgCPM=totalV&&totalRRP?(totalRRP/totalV)*1000:0;
+  const totalContent=state.influencers.reduce((s,i)=>s+(i.content||[]).length,0);
+  const platformCounts={};
+  state.influencers.forEach(inf=>(inf.content||[]).forEach(c=>{platformCounts[c.platform]=(platformCounts[c.platform]||0)+1}));
+
+  const syncStatus=state.settings.sheetsSyncEnabled
+    ?`<span class="sync-dot" id="syncDot"></span> Sheets sync on`
+    :`<span class="sync-dot off" id="syncDot"></span> Sheets sync off`;
+
+  main.innerHTML=`
+  <div class="page-header">
+    <div>
+      <div class="page-title">Campaign overview</div>
+      <div class="page-sub">${state.influencers.length} influencer${state.influencers.length!==1?'s':''} · ${totalContent} posts · <span style="font-size:12px;color:var(--text3)">${syncStatus}</span></div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      ${state.settings.sheetsSyncEnabled?`<button class="btn sm" onclick="pullFromSheets()">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 8a7 7 0 1012.5-4.3M1 4v4h4"/></svg>Pull from Sheets</button>`:''}
+      <button class="btn sm" onclick="exportCSV()">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 10v4h12v-4M8 2v8M5 7l3 3 3-3"/></svg>Export CSV</button>
+      <button class="btn sm" onclick="importSaveState()" title="Load a previously exported save file">⬆ Load save</button>
+      <button class="btn sm" onclick="exportSaveState()" title="Export full data as a save file">⬇ Save state</button>
+      <button class="btn primary sm" onclick="openModal('addInfluencer')">+ Add influencer</button>
+    </div>
+  </div>
+  <div class="page-body">
+    <div class="metric-grid">
+      <div class="metric-card"><div class="metric-label">Total views</div><div class="metric-value">${fmtNum(totalV)}</div><div class="metric-sub">organic + amplified</div></div>
+      <div class="metric-card"><div class="metric-label">Total RRP</div><div class="metric-value">${fmtGBP(totalRRP)}</div><div class="metric-sub">gifted value</div></div>
+      <div class="metric-card"><div class="metric-label">Avg CPM</div><div class="metric-value">${avgCPM?fmtGBP(avgCPM):'—'}</div><div class="metric-sub">per 1k views</div></div>
+      <div class="metric-card"><div class="metric-label">Influencers</div><div class="metric-value">${state.influencers.length}</div><div class="metric-sub">${totalContent} posts tracked</div></div>
+      ${totalFollowerGain()>0?`<div class="metric-card" style="border-color:rgba(74,222,128,.25)"><div class="metric-label" style="color:var(--green)">Total follower gain</div><div class="metric-value" style="color:var(--green)">+${fmtNum(totalFollowerGain())}</div><div class="metric-sub">brand account growth</div></div>`:``}
+    </div>
+    ${totalV>0?`<div class="chart-grid">
+      <div class="chart-card"><div class="chart-title">Platform split</div><div class="chart-wrap"><canvas id="platformChart"></canvas></div></div>
+      <div class="chart-card"><div class="chart-title">Views by influencer</div><div class="chart-wrap"><canvas id="influencerChart"></canvas></div></div>
+    </div>`:''}
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+      <div style="font-size:13px;font-weight:600;color:var(--text2)">ALL INFLUENCERS</div>
+    </div>
+    ${!state.influencers.length?`<div class="empty-state"><div style="font-size:32px;margin-bottom:12px">✦</div><div class="empty-title">No influencers yet</div><div class="empty-desc">Add your first influencer to start tracking</div></div>`:`
+    <div class="inf-overview-grid">
+      ${state.influencers.map((inf,i)=>{
+        const c=colorFor(i);
+        const v=totalViews(inf),cpm=calcCPM(inf),posts=(inf.content||[]).length;
+        return`<div class="inf-overview-card" onclick="selectInfluencer('${inf.id}')">
+          <div class="inf-card-header">
+            <div class="inf-avatar" style="width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;background:${c.bg};color:${c.tx}">${initials(inf.handle||inf.name||'?')}</div>
+            <div style="flex:1;min-width:0">
+              <div style="font-size:14px;font-weight:600">@${inf.handle||inf.name}</div>
+              <div style="font-size:11px;color:var(--text3)">${inf.brand||'—'}</div>
+            </div>
+            ${cpm?`<div style="text-align:right"><div style="font-size:10px;color:var(--text3);font-family:var(--mono)">CPM</div><div style="font-size:14px;font-weight:600;color:var(--accent2)">${fmtGBP(cpm)}</div></div>`:''}
+          </div>
+          <div class="inf-card-stats">
+            <div class="inf-mini-stat"><div class="inf-mini-label">Views</div><div class="inf-mini-val">${fmtNum(v)}</div></div>
+            <div class="inf-mini-stat"><div class="inf-mini-label">RRP</div><div class="inf-mini-val" style="font-size:13px">${fmtGBP(inf.rrp)}</div></div>
+            <div class="inf-mini-stat"><div class="inf-mini-label">Posts</div><div class="inf-mini-val">${posts}</div></div>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`}
+  </div>`;
+
+  if(totalV>0){
+    setTimeout(()=>{
+      const platCtx=document.getElementById('platformChart');
+      if(platCtx){
+        new Chart(platCtx,{type:'doughnut',data:{labels:Object.keys(platformCounts),datasets:[{data:Object.values(platformCounts),backgroundColor:['rgba(255,107,107,.7)','rgba(244,114,182,.7)','rgba(45,212,191,.7)','rgba(96,165,250,.7)'],borderColor:'var(--bg2)',borderWidth:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{color:'#8b8b96',font:{size:11,family:'DM Mono'},boxWidth:10,padding:10}}}}});
+      }
+      const infCtx=document.getElementById('influencerChart');
+      if(infCtx){
+        new Chart(infCtx,{type:'bar',data:{labels:state.influencers.map(i=>'@'+(i.handle||i.name||'?').slice(0,10)),datasets:[{label:'Views',data:state.influencers.map(i=>totalViews(i)),backgroundColor:'rgba(124,106,247,.5)',borderColor:'rgba(124,106,247,.8)',borderWidth:1,borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8b8b96',font:{size:10,family:'DM Mono'}},grid:{color:'rgba(255,255,255,.04)'}},y:{ticks:{color:'#8b8b96',font:{size:10,family:'DM Mono'},callback:v=>fmtNum(v)},grid:{color:'rgba(255,255,255,.04)'}}}}});
+      }
+    },50);
+  }
+}
+
+// ─── INFLUENCER DETAIL ────────────────────────────────────────────────────────
+function renderInfluencer(tab){
+  const inf=state.influencers.find(x=>x.id===state.selectedId);
+  if(!inf){renderOverview();return;}
+  const idx=state.influencers.indexOf(inf);
+  const c=colorFor(idx);
+  const cpm=calcCPM(inf),tv=totalViews(inf),ov=organicViews(inf),av=ampViews(inf);
+  const activeTab=tab||'content';
+  const main=document.getElementById('mainArea');
+  const hasApify=!!state.settings.apifyToken;
+  const hasYT=!!state.settings.youtubeApiKey;
+  const canAutoAny=(inf.content||[]).some(c=>
+    (c.platform==='YouTube'&&hasYT)||((['TikTok','Instagram'].includes(c.platform))&&hasApify)
+  );
+
+  main.innerHTML=`
+  <div class="page-header">
+    <div style="display:flex;align-items:center;gap:14px">
+      <div class="inf-avatar" style="width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600;background:${c.bg};color:${c.tx}">${initials(inf.handle||inf.name||'?')}</div>
+      <div>
+        <div class="page-title">@${inf.handle||inf.name}</div>
+        <div class="page-sub">${inf.name?inf.name+' · ':''}${inf.brand||''}</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      ${canAutoAny?`<button class="btn sm success" id="fetchAllBtn" onclick="autoFetchAll('${inf.id}')">⚡ Fetch all stats</button>`:''}
+      <button class="btn sm" onclick="exportInfluencerCSV('${inf.id}')">Export</button>
+      <button class="btn sm" onclick="openModal('editInfluencer','${inf.id}')">Edit</button>
+      <button class="btn sm danger" onclick="deleteInfluencer('${inf.id}')">Delete</button>
+    </div>
+  </div>
+  <div class="page-body">
+    <div class="metric-grid">
+      <div class="metric-card"><div class="metric-label">Total views</div><div class="metric-value">${fmtNum(tv)}</div><div class="metric-sub">organic + amplified</div></div>
+      <div class="metric-card"><div class="metric-label">Organic</div><div class="metric-value">${fmtNum(ov)}</div></div>
+      <div class="metric-card"><div class="metric-label">Amplified</div><div class="metric-value">${fmtNum(av)}</div></div>
+      <div class="metric-card"><div class="metric-label">Total RRP</div><div class="metric-value">${fmtGBP(inf.rrp)}</div></div>
+      <div class="metric-card"><div class="metric-label">CPM</div><div class="metric-value" style="color:var(--accent2)">${cpm?fmtGBP(cpm):'—'}</div><div class="metric-sub">per 1k views</div></div>
+      <div class="metric-card"><div class="metric-label">Posts</div><div class="metric-value">${(inf.content||[]).length}</div></div>
+      ${ampFollowerGain(inf)>0?`<div class="metric-card" style="border-color:rgba(74,222,128,.25)"><div class="metric-label" style="color:var(--green)">Follower gain</div><div class="metric-value" style="color:var(--green)">+${fmtNum(ampFollowerGain(inf))}</div><div class="metric-sub">brand account</div></div>`:''}
+    </div>
+    <div class="tab-bar">
+      <div class="tab${activeTab==='content'?' active':''}" onclick="renderInfluencer('content')">Content</div>
+      <div class="tab${activeTab==='amplified'?' active':''}" onclick="renderInfluencer('amplified')">Amplified</div>
+      <div class="tab${activeTab==='profile'?' active':''}" onclick="renderInfluencer('profile')">Profile</div>
+      <div class="tab${activeTab==='history'?' active':''}" onclick="renderInfluencer('history')">History</div>
+    </div>
+    <div id="tabBody">${renderTab(inf,activeTab)}</div>
+  </div>`;
+
+  if(activeTab==='content'&&(inf.content||[]).some(c=>(c.snapshots||[]).length>1)){
+    setTimeout(()=>drawGrowthCharts(inf),50);
+  }
+}
+
+function renderTab(inf,tab){
+  if(tab==='content')return renderContentTab(inf);
+  if(tab==='amplified')return renderAmplifiedTab(inf);
+  if(tab==='profile')return renderProfileTab(inf);
+  if(tab==='history')return renderHistoryTab(inf);
+  return '';
+}
+
+// ─── CONTENT TAB ─────────────────────────────────────────────────────────────
+function renderContentTab(inf){
+  const hasYT=!!state.settings.youtubeApiKey;
+  const hasApify=!!state.settings.apifyToken;
+  const rows=(inf.content||[]).map(c=>{
+    const snap=latestSnap(c),first=firstSnap(c);
+    const vG=snap&&first?Number(snap.views||0)-Number(first.views||0):null;
+    const skuTags=(c.skus||[]).map(s=>`<span class="tag covered">${s}</span>`).join('');
+    const canAuto=(c.platform==='YouTube'&&hasYT)||(['TikTok','Instagram'].includes(c.platform)&&hasApify);
+    const statHtml=snap?`<div class="stat-chips">
+      <div class="stat-chip">👁 <strong>${fmtNum(snap.views)}</strong></div>
+      <div class="stat-chip">❤ <strong>${fmtNum(snap.likes)}</strong></div>
+      <div class="stat-chip">💬 <strong>${fmtNum(snap.comments)}</strong></div>
+      ${snap.shares!==undefined?`<div class="stat-chip">↗ <strong>${fmtNum(snap.shares)}</strong></div>`:''}
+      ${vG!==null?`<span class="growth-chip" style="background:${vG>=0?'var(--green-bg)':'var(--red-bg)'};color:${vG>=0?'var(--green)':'var(--red)'}">${vG>=0?'+':''}${fmtNum(vG)}</span>`:''}
+      <span style="font-size:11px;color:var(--text3);font-family:var(--mono)">${new Date(snap.date).toLocaleDateString('en-GB')}</span>
+    </div>`:`<div style="font-size:12px;color:var(--text3)">No stats yet — update or auto-fetch</div>`;
+
+    return`<div class="content-row" id="cr_${c.id}">
+      <div class="content-row-top">
+        <span class="platform-badge ${c.platform}">${platformIcon(c.platform)} ${c.platform}</span>
+        <a href="${c.url}" target="_blank" class="content-url">${c.url}</a>
+        <div style="display:flex;gap:6px;flex-shrink:0">
+          ${canAuto?`<button class="btn sm success" id="ab_${c.id}" onclick="autoFetchSingle('${inf.id}','${c.id}')">⚡</button>`:''}
+          <button class="btn sm" onclick="openModal('updateStats','${inf.id}','${c.id}')">Update</button>
+          <button class="btn sm ghost" onclick="deleteContent('${inf.id}','${c.id}')">✕</button>
+        </div>
+      </div>
+      ${statHtml}
+      ${skuTags?`<div style="margin-top:8px">${skuTags}</div>`:''}
+    </div>`;
+  }).join('');
+
+  const hasMultiSnap=(inf.content||[]).some(c=>(c.snapshots||[]).length>1);
+  return`<div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <div style="font-size:13px;font-weight:600;color:var(--text2)">CONTENT POSTS</div>
+      <button class="btn sm primary" onclick="openModal('addContent','${inf.id}')">+ Add post</button>
+    </div>
+    ${rows||'<div class="empty-state"><div class="empty-title">No content yet</div><div class="empty-desc">Add a post to start tracking</div></div>'}
+    ${hasMultiSnap?`<div style="margin-top:24px"><div style="font-size:13px;font-weight:600;color:var(--text2);margin-bottom:14px">VIEWS GROWTH</div><div id="growthCharts"></div></div>`:''}
+  </div>`;
+}
+
+function drawGrowthCharts(inf){
+  const el=document.getElementById('growthCharts');if(!el)return;
+  el.innerHTML='';
+  (inf.content||[]).forEach(c=>{
+    const snaps=c.snapshots||[];if(snaps.length<2)return;
+    const wrap=document.createElement('div');wrap.className='chart-card';wrap.style.marginBottom='12px';
+    wrap.innerHTML=`<div class="chart-title">${c.platform} · ${c.url.slice(0,50)}…</div><div class="chart-wrap"><canvas id="gc_${c.id}"></canvas></div>`;
+    el.appendChild(wrap);
+    setTimeout(()=>{
+      const ctx=document.getElementById('gc_'+c.id);if(!ctx)return;
+      new Chart(ctx,{type:'line',data:{labels:snaps.map(s=>new Date(s.date).toLocaleDateString('en-GB')),datasets:[
+        {label:'Views',data:snaps.map(s=>Number(s.views||0)),borderColor:'rgba(124,106,247,.8)',backgroundColor:'rgba(124,106,247,.1)',fill:true,tension:.4,pointRadius:4,pointBackgroundColor:'rgba(124,106,247,1)'},
+        {label:'Likes',data:snaps.map(s=>Number(s.likes||0)),borderColor:'rgba(74,222,128,.7)',backgroundColor:'transparent',tension:.4,pointRadius:3,pointBackgroundColor:'rgba(74,222,128,1)'}
+      ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#8b8b96',font:{size:11,family:'DM Mono'},boxWidth:10}}},scales:{x:{ticks:{color:'#8b8b96',font:{size:10,family:'DM Mono'}},grid:{color:'rgba(255,255,255,.04)'}},y:{ticks:{color:'#8b8b96',font:{size:10,family:'DM Mono'},callback:v=>fmtNum(v)},grid:{color:'rgba(255,255,255,.04)'}}}}});
+    },20);
+  });
+}
+
+// ─── AMPLIFIED TAB ────────────────────────────────────────────────────────────
+function renderAmplifiedTab(inf){
+  const ampList = inf.amplified||[];
+  const totalViews    = ampList.reduce((s,a)=>s+Number(a.views||0),0);
+  const totalLikes    = ampList.reduce((s,a)=>s+Number(a.likes||0),0);
+  const totalComments = ampList.reduce((s,a)=>s+Number(a.comments||0),0);
+  const totalShares   = ampList.reduce((s,a)=>s+Number(a.shares||0),0);
+  const totalFollowers= ampList.reduce((s,a)=>s+Number(a.followerGain||0),0);
+
+  const rows = ampList.map(a=>{
+    const platIcon={YouTube:'▶',Instagram:'◈',TikTok:'♪',Facebook:'ƒ',Other:'●'}[a.platform||'YouTube']||'●';
+    const platClass = a.platform||'YouTube';
+    return `<div class="content-row">
+      <div class="content-row-top">
+        <span class="platform-badge ${platClass}">${platIcon} ${a.platform||'YouTube'}</span>
+        <a href="${a.url}" target="_blank" class="content-url">${a.url}</a>
+        <button class="btn sm ghost" onclick="deleteAmplified('${inf.id}','${a.id}')">✕</button>
+      </div>
+      <div class="stat-chips">
+        ${a.views?`<div class="stat-chip">👁 <strong>${fmtNum(a.views)}</strong></div>`:''}
+        ${a.likes?`<div class="stat-chip">❤ <strong>${fmtNum(a.likes)}</strong></div>`:''}
+        ${a.comments?`<div class="stat-chip">💬 <strong>${fmtNum(a.comments)}</strong></div>`:''}
+        ${a.shares?`<div class="stat-chip">↗ <strong>${fmtNum(a.shares)}</strong></div>`:''}
+        ${a.followerGain?`<div class="stat-chip" style="color:var(--green)">👥 <strong style="color:var(--green)">+${fmtNum(a.followerGain)}</strong> followers</div>`:''}
+        ${a.notes?`<span style="font-size:11px;color:var(--text3);font-family:var(--mono)">${a.notes}</span>`:''}
+      </div>
+    </div>`;
+  }).join('');
+
+  const summaryBar = (totalViews||totalFollowers) ? `
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin-bottom:16px">
+      ${totalViews?`<div class="metric-card" style="padding:12px"><div class="metric-label">Total views</div><div class="metric-value" style="font-size:20px">${fmtNum(totalViews)}</div></div>`:''}
+      ${totalLikes?`<div class="metric-card" style="padding:12px"><div class="metric-label">Total likes</div><div class="metric-value" style="font-size:20px">${fmtNum(totalLikes)}</div></div>`:''}
+      ${totalComments?`<div class="metric-card" style="padding:12px"><div class="metric-label">Comments</div><div class="metric-value" style="font-size:20px">${fmtNum(totalComments)}</div></div>`:''}
+      ${totalShares?`<div class="metric-card" style="padding:12px"><div class="metric-label">Shares</div><div class="metric-value" style="font-size:20px">${fmtNum(totalShares)}</div></div>`:''}
+      ${totalFollowers?`<div class="metric-card" style="padding:12px;border-color:rgba(74,222,128,.25)"><div class="metric-label" style="color:var(--green)">Follower gain</div><div class="metric-value" style="font-size:20px;color:var(--green)">+${fmtNum(totalFollowers)}</div><div class="metric-sub">brand account growth</div></div>`:''}
+    </div>` : '';
+
+  return`<div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <div>
+        <div style="font-size:13px;font-weight:600;color:var(--text2)">AMPLIFIED CONTENT</div>
+        <div style="font-size:11px;color:var(--text3);margin-top:2px">Your own videos using this influencer's content — views count toward CPM</div>
+      </div>
+      <button class="btn sm primary" onclick="openModal('addAmplified','${inf.id}')">+ Add</button>
+    </div>
+    ${summaryBar}
+    ${rows||`<div class="empty-state"><div class="empty-title">No amplified content yet</div><div class="empty-desc">Add videos your brand made using this influencer&#39;s footage</div></div>`}
+  </div>`;
+}
+
+// ─── PROFILE TAB ─────────────────────────────────────────────────────────────
+function renderProfileTab(inf){
+  const covered=coveredSKUs(inf);
+  const skuTags=(inf.skus||[]).map(s=>{
+    const isCovered=covered.has(s);
+    return`<span class="tag ${isCovered?'covered':'outstanding'}">${s} ${isCovered?'✓':'!'}</span>`;
+  }).join('')||'<span style="color:var(--text3);font-size:13px">No SKUs added</span>';
+
+  // Multi-contract support
+  const contracts = inf.contracts||[];
+  // Migrate legacy single contract
+  const allContracts = contracts.length ? contracts
+    : (inf.contract ? [{id:uid(),name:inf.contractName||'Contract',data:inf.contract}] : []);
+  const contractHtml = allContracts.map(c=>`
+    <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--bg3);border-radius:var(--r);border:1px solid var(--border);margin-bottom:8px">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent2)" stroke-width="1.5"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>
+      <span style="flex:1;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${c.name}</span>
+      <a href="${c.data}" download="${c.name}" class="btn sm">Download</a>
+      <button class="btn sm danger" onclick="removeContract('${inf.id}','${c.id}')">✕</button>
+    </div>`).join('');
+  const contract = `<div>
+    ${contractHtml}
+    <div onclick="document.getElementById('cu_${inf.id}').click()" style="border:1px dashed var(--border2);border-radius:var(--r2);padding:14px;text-align:center;cursor:pointer;color:var(--text3);font-size:13px;transition:all .15s;margin-top:${allContracts.length?'4px':'0'}">
+      <div style="margin-bottom:2px">📄 ${allContracts.length?'Upload another contract':'Upload signed contract'}</div>
+      <div style="font-size:11px">PDF, DOC, DOCX — multiple allowed</div>
+      <input id="cu_${inf.id}" type="file" accept=".pdf,.doc,.docx" style="display:none" onchange="uploadContract('${inf.id}',this)">
+    </div>
+  </div>`;
+
+  // Private contact section
+  const privateSection=`<div style="margin-bottom:14px">
+    <div class="form-label">Contact information <span style="font-size:11px;color:var(--text3);font-weight:400">(GDPR protected)</span></div>
+    <button class="btn sm" onclick="revealContact('${inf.id}')">🔒 Reveal contact info</button>
+    <div id="contactReveal_${inf.id}" style="display:none;margin-top:12px">
+      <div class="two-col" style="margin-bottom:10px">
+        <div><div class="form-label">Email</div><div style="font-size:13px">${inf.email||'—'}</div></div>
+        <div><div class="form-label">Phone</div><div style="font-size:13px">${inf.phone||'—'}</div></div>
+      </div>
+      <div><div class="form-label">Address</div><div style="font-size:13px;white-space:pre-line">${inf.address||'—'}</div></div>
+    </div>
+  </div>`;
+
+  return`
+  <div class="card" style="margin-bottom:16px">
+    <div class="card-header"><div class="card-title">Profile details</div><button class="btn sm" onclick="openModal('editInfluencer','${inf.id}')">Edit</button></div>
+    <div class="card-body">
+      <div class="two-col" style="margin-bottom:14px">
+        <div><div class="form-label">Handle</div><div style="font-size:14px;font-weight:600;font-family:var(--mono)">@${inf.handle||'—'}</div></div>
+        <div><div class="form-label">Full name</div><div style="font-size:14px">${inf.name||'—'}</div></div>
+      </div>
+      <div class="two-col" style="margin-bottom:14px">
+        <div><div class="form-label">Brand</div><div style="font-size:13px">${inf.brand||'—'}</div></div>
+        <div><div class="form-label">Description</div><div style="font-size:13px;color:var(--text2)">${inf.description||'—'}</div></div>
+      </div>
+      ${privateSection}
+    </div>
+  </div>
+  <div class="card" style="margin-bottom:16px">
+    <div class="card-header">
+      <div class="card-title">SKU tracking</div>
+      <div style="font-size:12px;color:var(--text3)"><span class="tag covered" style="font-size:10px">✓ covered</span> <span class="tag outstanding" style="font-size:10px">! outstanding</span></div>
+    </div>
+    <div class="card-body">
+      <div style="margin-bottom:8px;font-size:12px;color:var(--text2)">SKUs turn green when featured in at least one post. Red = not yet covered.</div>
+      <div>${skuTags}</div>
+      ${covered.size?`<div style="margin-top:12px;font-size:12px;color:var(--text2)">${covered.size} of ${(inf.skus||[]).length} SKUs covered</div>`:''}
+    </div>
+  </div>
+  <div class="two-col" style="margin-bottom:16px">
+    <div class="card" style="margin:0"><div class="card-header"><div class="card-title">RRP &amp; CPM</div></div><div class="card-body">
+      <div style="margin-bottom:12px"><div class="form-label">Total RRP</div><div style="font-size:22px;font-weight:600">${fmtGBP(inf.rrp)}</div></div>
+      <div><div class="form-label">CPM</div><div style="font-size:22px;font-weight:600;color:var(--accent2)">${calcCPM(inf)?fmtGBP(calcCPM(inf)):'—'}</div><div style="font-size:11px;color:var(--text3);margin-top:3px">per 1k views (RRP ÷ total views × 1000)</div></div>
+    </div></div>
+    <div class="card" style="margin:0"><div class="card-header"><div class="card-title">Signed contract</div></div><div class="card-body">${contract}</div></div>
+  </div>`;
+}
+
+function revealContact(infId){
+  gdprCheck(()=>{
+    const el=document.getElementById('contactReveal_'+infId);
+    if(el)el.style.display='block';
+    const btn=el?.previousElementSibling;
+    if(btn)btn.style.display='none';
+  });
+}
+
+// ─── HISTORY TAB ─────────────────────────────────────────────────────────────
+function renderHistoryTab(inf){
+  const all=[];
+  (inf.content||[]).forEach(c=>(c.snapshots||[]).forEach(s=>all.push({...s,platform:c.platform,url:c.url})));
+  all.sort((a,b)=>new Date(b.date)-new Date(a.date));
+  if(!all.length)return'<div class="empty-state"><div class="empty-title">No snapshots yet</div></div>';
+  return`<div class="card"><div class="card-header"><div class="card-title">Snapshot history</div></div>
+  <div style="overflow-x:auto">
+    <table class="snapshot-table">
+      <thead><tr><th>Date</th><th>Platform</th><th>URL</th><th>Views</th><th>Likes</th><th>Comments</th><th>Shares</th></tr></thead>
+      <tbody>${all.map(s=>`<tr>
+        <td>${new Date(s.date).toLocaleDateString('en-GB')}</td>
+        <td><span class="platform-badge ${s.platform}" style="font-size:10px">${s.platform}</span></td>
+        <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><a href="${s.url}" target="_blank" style="color:var(--accent2);text-decoration:none">${s.url}</a></td>
+        <td>${fmtNum(s.views)}</td><td>${fmtNum(s.likes)}</td><td>${fmtNum(s.comments)}</td><td>${s.shares!==undefined?fmtNum(s.shares):'—'}</td>
+      </tr>`).join('')}</tbody>
+    </table>
+  </div></div>`;
+}
+
+// ─── AUTO FETCH ───────────────────────────────────────────────────────────────
+async function autoFetchSingle(infId,cId){
+  const inf=state.influencers.find(x=>x.id===infId);
+  if(!inf)return;
+  const c=(inf.content||[]).find(x=>x.id===cId);
+  if(!c)return;
+  const btn=document.getElementById('ab_'+cId);
+  if(btn){btn.disabled=true;btn.textContent='…';}
+  const waitMsg=['TikTok','Instagram'].includes(c.platform)?`Fetching ${c.platform} via Apify — may take up to 60s…`:`Fetching ${c.platform} stats…`;
+  toast(waitMsg,'');
+  let stats=null;
+  if(c.platform==='YouTube')stats=await fetchYouTubeStats(c.url);
+  else if(['TikTok','Instagram'].includes(c.platform))stats=await fetchApifyStats(c.platform,c.url);
+  if(!stats){toast(`Could not fetch ${c.platform} stats — check API keys and URL`,'error');if(btn){btn.disabled=false;btn.textContent='⚡';}return;}
+  c.snapshots=c.snapshots||[];
+  c.snapshots.push({date:new Date().toISOString(),...stats});
+  saveLocal();debouncedSync();
+  renderInfluencer('content');
+  toast(`${c.platform} stats updated ✓ (${fmtNum(stats.views)} views)`,'success');
+}
+
+async function autoFetchAll(infId){
+  const inf=state.influencers.find(x=>x.id===infId);
+  if(!inf)return;
+  const btn=document.getElementById('fetchAllBtn');
+  if(btn){btn.disabled=true;btn.textContent='Fetching…';}
+  const hasYT=!!state.settings.youtubeApiKey;
+  const hasApify=!!state.settings.apifyToken;
+  let done=0,failed=0;
+  for(const c of(inf.content||[])){
+    const canAuto=(c.platform==='YouTube'&&hasYT)||(['TikTok','Instagram'].includes(c.platform)&&hasApify);
+    if(!canAuto)continue;
+    let stats=null;
+    if(c.platform==='YouTube')stats=await fetchYouTubeStats(c.url);
+    else stats=await fetchApifyStats(c.platform,c.url);
+    if(stats){c.snapshots=c.snapshots||[];c.snapshots.push({date:new Date().toISOString(),...stats});done++;}
+    else failed++;
+  }
+  saveLocal();debouncedSync();
+  renderInfluencer('content');
+  if(done)toast(`Fetched ${done} post${done!==1?'s':''} ✓`+(failed?` (${failed} failed)`:''),'success');
+  else toast('No posts could be auto-fetched — check API keys','error');
+}
+
+// ─── SETTINGS ─────────────────────────────────────────────────────────────────
+function renderDashboardLinkBox(){
+  if(!state.settings.sheetsUrl) return '';
+  const url=state.settings.sheetsUrl+'?view=dashboard';
+  return `<div style="margin-top:14px;padding:12px 14px;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--r2)">
+    <div style="font-size:11px;color:var(--text2);margin-bottom:6px;font-weight:600">📊 PUBLIC DASHBOARD LINK — share with directors (read-only, no login needed)</div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <code style="font-size:11px;color:var(--teal);flex:1;word-break:break-all;min-width:0">${url}</code>
+      <button class="btn sm" onclick="navigator.clipboard.writeText('${url}').then(()=>toast('Link copied ✓','success'))">Copy</button>
+      <a href="${url}" target="_blank" class="btn sm">Open ↗</a>
+    </div>
+    <div style="font-size:11px;color:var(--text3);margin-top:6px">Shows live stats from your Google Sheet. Anyone with this link can view — no login required.</div>
+  </div>`;
+}
+
+function renderSettings(){
+  document.body.dataset.page='settings';
+  document.getElementById('mainArea').innerHTML=`
+  <div class="page-header"><div><div class="page-title">Settings</div><div class="page-sub">API keys and integrations</div></div></div>
+  <div class="page-body">
+    <div class="settings-section">
+      <div class="settings-title">Google Sheets backend</div>
+      <div class="settings-desc">Sync all data across devices. Set up via Apps Script (see Setup Guide). Once connected, data saves automatically on every change.</div>
+      <div class="settings-card">
+        <div class="settings-row">
+          <div><div class="settings-row-label">Apps Script Web App URL</div><div class="settings-row-desc">Paste the URL from your deployed Apps Script</div></div>
+          <div style="flex:1;max-width:340px"><input class="form-input" id="sSheets" placeholder="https://script.google.com/macros/s/..." value="${state.settings.sheetsUrl||''}"></div>
+        </div>
+        <div class="settings-row">
+          <div><div class="settings-row-label">Enable Sheets sync</div><div class="settings-row-desc">Auto-save and load from Sheets</div></div>
+          <div class="settings-row-right"><input type="checkbox" id="sSheetsOn" ${state.settings.sheetsSyncEnabled?'checked':''} style="width:16px;height:16px;accent-color:var(--accent)"></div>
+        </div>
+      </div>
+    </div>
+    <div class="settings-section">
+      <div class="settings-title">YouTube Data API</div>
+      <div class="settings-desc">Enables ⚡ Auto-fetch on YouTube posts. Free quota is far more than enough for typical use. See Setup Guide for how to get a key.</div>
+      <div class="settings-card">
+        <div class="settings-row">
+          <div><div class="settings-row-label">YouTube API key</div><div class="settings-row-desc">Google Cloud Console → YouTube Data API v3</div></div>
+          <div style="flex:1;max-width:340px"><input class="form-input" id="sYT" type="password" placeholder="AIza…" value="${state.settings.youtubeApiKey||''}"></div>
+        </div>
+      </div>
+    </div>
+    <div class="settings-section">
+      <div class="settings-title">Apify — TikTok &amp; Instagram</div>
+      <div class="settings-desc">Apify is a web scraping platform that enables auto-fetching of TikTok and Instagram post stats. Create a free account at apify.com, then find your API token in Settings → Integrations. The free plan includes enough credits for regular use.</div>
+      <div class="settings-card">
+        <div class="settings-row">
+          <div><div class="settings-row-label">Apify API token</div><div class="settings-row-desc">apify.com → Settings → Integrations → API token</div></div>
+          <div style="flex:1;max-width:340px"><input class="form-input" id="sApify" type="password" placeholder="apify_api_…" value="${state.settings.apifyToken||''}"></div>
+        </div>
+      </div>
+      <div style="margin-top:10px;font-size:12px;color:var(--text3);line-height:1.6">
+        ℹ Apify runs a scraper actor each time — fetching can take 20–60 seconds per post (cold starts). TikTok uses <strong style="color:var(--text2)">clockworks~tiktok-scraper</strong>. Instagram (both Reels and posts) uses <strong style="color:var(--text2)">apify~instagram-scraper</strong> with <code style="background:var(--bg);padding:1px 4px;border-radius:3px">resultsType: reels</code> auto-selected for <code style="background:var(--bg);padding:1px 4px;border-radius:3px">/reel/</code> URLs. Both actors are available on the free Apify plan.
+      </div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn primary" onclick="saveSettings()">Save settings</button>
+      <button class="btn" onclick="testSheets()">Test &amp; verify connection</button>
+      <button class="btn success" onclick="forceSyncNow()">⚡ Force sync now</button>
+      ${renderDashboardLinkBox()}
+    </div>
+    <div style="margin-top:32px;padding-top:24px;border-top:1px solid var(--border)">
+      <div class="settings-title" style="color:var(--red)">Danger zone</div>
+      <div class="settings-desc">Clears all local data. Does not affect Google Sheets if connected.</div>
+      <button class="btn danger" onclick="clearAll()">Clear all local data</button>
+    </div>
+  </div>`;
+}
+
+function saveSettings(){
+  state.settings.sheetsUrl=document.getElementById('sSheets').value.trim();
+  state.settings.youtubeApiKey=document.getElementById('sYT').value.trim();
+  state.settings.apifyToken=document.getElementById('sApify').value.trim();
+  state.settings.sheetsSyncEnabled=document.getElementById('sSheetsOn').checked;
+  saveLocal();toast('Settings saved ✓','success');
+}
+
+async function testSheets(){
+  const url=document.getElementById('sSheets').value.trim();
+  if(!url){toast('Enter a URL first','error');return;}
+  toast('Testing connection…','');
+  try{
+    const r=await fetch(url+'?action=ping&t='+Date.now(),{redirect:'follow'});
+    const text=await r.text();
+    console.log('Sheets ping raw response:',text);
+    let parsed=null;
+    try{parsed=JSON.parse(text);}catch(e){}
+    if(parsed&&parsed.status==='ok'){
+      toast('✓ Connection OK — now sending test data…','success');
+      // Immediately push current data so we can verify write works
+      await pushToSheets();
+      toast('✓ Data pushed — check your Google Sheet cell A1 for JSON','success');
+    } else {
+      toast('Connected but got unexpected response — did you redeploy after updating the script? See console for details.','warning');
+      console.warn('Unexpected ping response:',text.slice(0,300));
+    }
+  }catch(e){
+    console.error('Sheets test error:',e);
+    toast('Could not reach that URL — check it is correct and deployed as "Anyone" access','error');
+  }
+}
+
+async function forceSyncNow(){
+  if(!state.settings.sheetsUrl){toast('No Sheets URL — save settings first','error');return;}
+  if(!state.influencers.length){toast('No influencer data to sync yet','warning');return;}
+  toast('Pushing '+state.influencers.length+' influencer(s) to sheet…','');
+  // Temporarily force sync on even if toggle is off
+  const wasEnabled=state.settings.sheetsSyncEnabled;
+  state.settings.sheetsSyncEnabled=true;
+  state.settings.sheetsUrl=document.getElementById('sSheets')?.value.trim()||state.settings.sheetsUrl;
+  await pushToSheets();
+  state.settings.sheetsSyncEnabled=wasEnabled;
+  toast('Sent! Checking sheet in 4 seconds…','');
+  // Wait for Apps Script to finish writing, then verify
+  setTimeout(async()=>{
+    try{
+      const r=await fetch(state.settings.sheetsUrl+'?action=load&t='+Date.now());
+      const text=await r.text();
+      console.log('[Sheets] Verify response:',text.slice(0,300));
+      const data=JSON.parse(text);
+      if(data&&data.influencers&&data.influencers.length){
+        toast('✓ Sheet confirmed: '+data.influencers.length+' influencer(s) saved successfully!','success');
+      } else {
+        toast('⚠ Push sent but sheet still empty. Open Apps Script → Executions to see if doPost ran.','warning');
+      }
+    }catch(e){
+      console.error('[Sheets] Verify error:',e);
+      toast('Could not verify write — check Apps Script Executions tab for errors','warning');
+    }
+  },4000);
+}
+
+function clearAll(){
+  if(!confirm('Clear all local data?'))return;
+  state.influencers=[];state.selectedId=null;saveLocal();renderAll();toast('Cleared','');
+}
+
+// ─── GUIDE ────────────────────────────────────────────────────────────────────
+function renderGuide(){
+  document.body.dataset.page='guide';
+  const scriptCode=`function doGet(e) {
+  var action = e.parameter.action;
+
+  // Ping / health check
+  if (action === 'ping') {
+    return ContentService
+      .createTextOutput(JSON.stringify({ status: 'ok' }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+
+  // Load data
+  if (action === 'load') {
+    try {
+      var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('influence_data');
+      if (!sheet) return ContentService
+        .createTextOutput(JSON.stringify({ status: 'empty', influencers: [] }))
+        .setMimeType(ContentService.MimeType.JSON);
+      var val = sheet.getRange('A1').getValue();
+      if (!val) return ContentService
+        .createTextOutput(JSON.stringify({ status: 'empty', influencers: [] }))
+        .setMimeType(ContentService.MimeType.JSON);
+      return ContentService.createTextOutput(val).setMimeType(ContentService.MimeType.JSON);
+    } catch(err) {
+      return ContentService
+        .createTextOutput(JSON.stringify({ status: 'error', message: err.toString() }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+  }
+
+  // Save data — sent as GET param ?data=... to avoid POST redirect issues
+  if (e.parameter.data) {
+    try {
+      var body = JSON.parse(e.parameter.data);
+      if (body.action === 'save' && body.influencers) {
+        var ss = SpreadsheetApp.getActiveSpreadsheet();
+        var sheet = ss.getSheetByName('influence_data') || ss.insertSheet('influence_data');
+        sheet.getRange('A1').setValue(JSON.stringify({ influencers: body.influencers }));
+        sheet.getRange('B1').setValue(new Date().toISOString());
+        sheet.getRange('D1').setValue('Last synced');
+        sheet.getRange('E1').setValue(new Date().toLocaleString('en-GB'));
+        sheet.getRange('D2').setValue('Influencers');
+        sheet.getRange('E2').setValue(body.influencers.length);
+        var totalPosts = body.influencers.reduce(function(s,i){ return s+(i.content?i.content.length:0); }, 0);
+        sheet.getRange('D3').setValue('Total posts');
+        sheet.getRange('E3').setValue(totalPosts);
+        sheet.getRange('D5').setValue('Handle');
+        sheet.getRange('E5').setValue('Brand');
+        sheet.getRange('F5').setValue('Posts');
+        sheet.getRange('G5').setValue('RRP');
+        body.influencers.forEach(function(inf, i) {
+          var row = 6 + i;
+          sheet.getRange('D'+row).setValue('@'+(inf.handle||inf.name||''));
+          sheet.getRange('E'+row).setValue(inf.brand||'');
+          sheet.getRange('F'+row).setValue(inf.content?inf.content.length:0);
+          sheet.getRange('G'+row).setValue(inf.rrp||0);
+        });
+        return ContentService
+          .createTextOutput(JSON.stringify({ status: 'ok', saved: body.influencers.length }))
+          .setMimeType(ContentService.MimeType.JSON);
+      }
+    } catch(err) {
+      return ContentService
+        .createTextOutput(JSON.stringify({ status: 'error', message: err.toString() }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+  }
+
+  return ContentService
+    .createTextOutput(JSON.stringify({ status: 'ok' }))
+    .setMimeType(ContentService.MimeType.JSON);
+}`;
+
+  document.getElementById('mainArea').innerHTML=`
+  <div class="page-header"><div><div class="page-title">Setup guide</div><div class="page-sub">Get everything running — click each section to expand</div></div></div>
+  <div class="page-body">
+    <div class="status-bar info">The app works immediately with local storage. The sections below add Sheets sync and auto-fetch — both optional and free.</div>
+
+    ${accordion('sheets-acc','📊 Part 1 — Google Sheets backend (10 mins, free)',`
+      <div class="guide-step"><div class="step-num">1</div><div class="step-content"><div class="step-title">Create a Google Sheet</div><div class="step-desc">Go to sheets.google.com and create a blank spreadsheet. Name it anything — "Influence Tracker" works. You don't need to set up any columns; the app handles all data structure automatically. The sheet just stores a single JSON blob in cell A1.</div></div></div>
+      <div class="guide-step"><div class="step-num">2</div><div class="step-content"><div class="step-title">Open Apps Script</div><div class="step-desc">In your Sheet, click <strong>Extensions → Apps Script</strong>. This opens the script editor in a new tab.</div></div></div>
+      <div class="guide-step"><div class="step-num">3</div><div class="step-content"><div class="step-title">Paste the script</div><div class="step-desc">Delete everything in the editor and paste this exactly:</div><div class="code-block">${scriptCode.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div></div></div>
+      <div class="guide-step"><div class="step-num">4</div><div class="step-content"><div class="step-title">Deploy as a Web App — CRITICAL SETTINGS</div><div class="step-desc">Click <strong>Deploy → New deployment</strong>. Set type to <strong>Web App</strong>. Set <strong>Execute as: Me</strong>. Set <strong>Who has access: Anyone</strong> (not "Anyone with Google account" — must be "Anyone"). Click Deploy and go through the authorisation. Copy the Web App URL — it starts with <code style="color:var(--teal)">https://script.google.com/macros/s/</code></div></div></div>
+      <div class="guide-step"><div class="step-num">5</div><div class="step-content"><div class="step-title">Why the data wasn't saving before</div><div class="step-desc">If you tried previously and the sheet was empty, the most common cause is the "Who has access" being set to "Anyone with Google account" instead of "Anyone". Also, if you edit the script after deploying, you must click <strong>Deploy → Manage deployments → Edit (pencil) → New version → Deploy</strong> — redeployment is required after any script change.</div></div></div>
+      <div class="guide-step"><div class="step-num">6</div><div class="step-content"><div class="step-title">Add URL to Settings and test</div><div class="step-desc">Paste the URL into Settings → Apps Script URL, tick Enable Sheets sync, click Save settings, then click Test Sheets connection. You should get a green success message. After that, every influencer or content update saves automatically within 2 seconds.</div></div></div>
+      <div class="guide-step"><div class="step-num">7</div><div class="step-content"><div class="step-title">Sharing with directors</div><div class="step-desc">Save this HTML file to a shared Google Drive folder. Anyone who opens it and enters the Apps Script URL in Settings will see the same live data. Alternatively, host it on Google Sites (free) for a permanent URL — go to sites.google.com, create a page, embed the file via Insert → Embed.</div></div></div>
+    `)}
+
+    ${accordion('yt-acc','▶ Part 2 — YouTube auto-fetch (5 mins, free)',`
+      <div class="guide-step"><div class="step-num">1</div><div class="step-content"><div class="step-title">Go to console.cloud.google.com</div><div class="step-desc">You don't need billing. The YouTube Data API v3 has a free quota of 10,000 units/day — far more than needed. A single stats lookup costs 1 unit.</div></div></div>
+      <div class="guide-step"><div class="step-num">2</div><div class="step-content"><div class="step-title">Create a project</div><div class="step-desc">Click "New Project", give it a name (e.g. "Influence Tracker"), create it, then select it from the top dropdown.</div></div></div>
+      <div class="guide-step"><div class="step-num">3</div><div class="step-content"><div class="step-title">Enable the API</div><div class="step-desc">Go to <strong>APIs & Services → Library</strong>. Search "YouTube Data API v3" and click Enable.</div></div></div>
+      <div class="guide-step"><div class="step-num">4</div><div class="step-content"><div class="step-title">Create an API key</div><div class="step-desc">Go to <strong>APIs & Services → Credentials → Create Credentials → API Key</strong>. Copy the key. Optionally restrict it to "YouTube Data API v3" only in the key settings for security.</div></div></div>
+      <div class="guide-step"><div class="step-num">5</div><div class="step-content"><div class="step-title">Add to Settings</div><div class="step-desc">Paste the key into Settings → YouTube API key and save. YouTube posts will now show a ⚡ button that fetches views, likes and comments instantly.</div></div></div>
+    `)}
+
+    ${accordion('apify-acc','◈ Part 3 — TikTok & Instagram auto-fetch via Apify',`
+      <div class="guide-step"><div class="step-num">1</div><div class="step-content"><div class="step-title">Create a free Apify account</div><div class="step-desc">Go to <strong>apify.com</strong> and sign up. The free plan includes $5/month of compute credits which covers roughly 300–500 post fetches per month depending on platform.</div></div></div>
+      <div class="guide-step"><div class="step-num">2</div><div class="step-content"><div class="step-title">Get your API token</div><div class="step-desc">In Apify, go to <strong>Settings → Integrations</strong>. Copy your Personal API token — it starts with <code style="color:var(--teal)">apify_api_</code></div></div></div>
+      <div class="guide-step"><div class="step-num">3</div><div class="step-content"><div class="step-title">Add to Settings</div><div class="step-desc">Paste into Settings → Apify API token and save. TikTok and Instagram posts will now show the ⚡ button. Note: fetching takes 15–30 seconds per post as Apify spins up a scraper — this is normal.</div></div></div>
+      <div class="guide-step"><div class="step-num">4</div><div class="step-content"><div class="step-title">Actors used</div><div class="step-desc">TikTok: <code style="color:var(--teal)">clockworks/tiktok-scraper</code> · Instagram: <code style="color:var(--teal)">apify/instagram-post-scraper</code>. Both are free to run on the Apify free tier. You can find them in the Apify Store if you want to test them directly first.</div></div></div>
+    `)}
+
+    ${accordion('usage-acc','→ Day-to-day usage guide',`
+      <div class="guide-step"><div class="step-num">→</div><div class="step-content"><div class="step-title">Adding an influencer</div><div class="step-desc">Click + Add influencer in the sidebar. The handle/username is the primary identifier shown throughout the app. Full name and contact details are secondary. SKUs are added line by line — each one is a product sent to the influencer. Contact info (email, phone, address) is GDPR-protected and hidden behind a consent prompt.</div></div></div>
+      <div class="guide-step"><div class="step-num">→</div><div class="step-content"><div class="step-title">Adding a post</div><div class="step-desc">Open the influencer → Content tab → + Add post. Paste the URL, select platform, and select which SKUs are shown in that post from the dropdown. For YouTube with an API key, use ⚡ to auto-fetch. For all others, use Update to enter stats manually, or ⚡ if Apify is connected.</div></div></div>
+      <div class="guide-step"><div class="step-num">→</div><div class="step-content"><div class="step-title">SKU tracking</div><div class="step-desc">In the Profile tab, SKUs turn green (✓) once they appear in any post's SKU list. Red (!) means the product hasn't been featured yet. This gives you an instant view of what's outstanding.</div></div></div>
+      <div class="guide-step"><div class="step-num">→</div><div class="step-content"><div class="step-title">Tracking growth</div><div class="step-desc">Every stat update creates a timestamped snapshot. Once a post has 2+ snapshots, a growth chart appears in the Content tab. The History tab shows every snapshot ever recorded for that influencer.</div></div></div>
+      <div class="guide-step"><div class="step-num">→</div><div class="step-content"><div class="step-title">Exporting for directors</div><div class="step-desc">Use the Export button on the overview page to download a full CSV of all influencers and their latest stats. Per-influencer export is also available from their profile page header.</div></div></div>
+      <div class="guide-step"><div class="step-num">→</div><div class="step-content"><div class="step-title">CPM explained</div><div class="step-desc">CPM = (Total RRP ÷ Total views) × 1000. Adding amplified content (your own videos using influencer footage) increases the view count without increasing the RRP, which lowers the CPM. This is the key metric directors care about.</div></div></div>
+    `)}
+  </div>`;
+}
+
+function accordion(id,title,body){
+  return`<div class="accordion" id="${id}">
+    <div class="accordion-header" onclick="toggleAccordion('${id}')">
+      <span>${title}</span>
+      <span class="accordion-arrow" id="${id}_arrow">▼</span>
+    </div>
+    <div class="accordion-body" id="${id}_body">${body}</div>
+  </div>`;
+}
+
+function toggleAccordion(id){
+  const body=document.getElementById(id+'_body');
+  const arrow=document.getElementById(id+'_arrow');
+  const isOpen=body.classList.contains('open');
+  body.classList.toggle('open',!isOpen);
+  arrow.style.transform=isOpen?'':'rotate(180deg)';
+}
+
+// ─── SAVE STATE EXPORT / IMPORT ──────────────────────────────────────────────
+function exportSaveState(){
+  const saveState = {
+    _type: 'influence-tracker-save',
+    _version: 4,
+    _exportedAt: new Date().toISOString(),
+    _exportedBy: 'influence tracker v4',
+    influencers: state.influencers,
+    settings: {
+      // Export settings but strip API keys for security
+      sheetsUrl: state.settings.sheetsUrl,
+      sheetsSyncEnabled: state.settings.sheetsSyncEnabled
+      // API keys intentionally excluded from save state
+    }
+  };
+  const json = JSON.stringify(saveState, null, 2);
+  const date = new Date().toISOString().slice(0,10);
+  const a = document.createElement('a');
+  a.href = 'data:application/json;charset=utf-8,' + encodeURIComponent(json);
+  a.download = `influence-tracker-save-${date}.json`;
+  a.click();
+  toast('Save state exported ✓ — keep this file safe','success');
+}
+
+function importSaveState(){
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json,application/json';
+  input.onchange = e => {
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try{
+        const data = JSON.parse(ev.target.result);
+        // Validate it's a real save file
+        if(data._type !== 'influence-tracker-save'){
+          toast('Not a valid save file — must be exported from this tracker','error');
+          return;
+        }
+        const infCount = (data.influencers||[]).length;
+        const exportDate = data._exportedAt ? new Date(data._exportedAt).toLocaleDateString('en-GB') : 'unknown date';
+        if(!confirm(`Load save from ${exportDate}?
+${infCount} influencer(s) found.
+
+This will MERGE with your current data — existing influencers are kept, imported ones added if not already present.`)) return;
+
+        // Merge strategy: keep existing, add new ones by handle
+        const existingHandles = new Set(state.influencers.map(i => i.handle||i.id));
+        let added = 0;
+        (data.influencers||[]).forEach(inf => {
+          if(!existingHandles.has(inf.handle||inf.id)){
+            state.influencers.push(inf);
+            added++;
+          }
+        });
+        // Restore sheets URL if current one is blank
+        if(!state.settings.sheetsUrl && data.settings?.sheetsUrl){
+          state.settings.sheetsUrl = data.settings.sheetsUrl;
+          state.settings.sheetsSyncEnabled = data.settings.sheetsSyncEnabled || false;
+        }
+        saveLocal();
+        debouncedSync();
+        renderAll();
+        toast(`Save state loaded ✓ — ${added} new influencer(s) added, ${infCount - added} already existed`,'success');
+      }catch(err){
+        console.error('Import error',err);
+        toast('Failed to read save file — is it a valid JSON export?','error');
+      }
+    };
+    reader.readAsText(file);
+  };
+  input.click();
+}
+
+// ─── EXPORT ───────────────────────────────────────────────────────────────────
+function exportCSV(){
+  const rows=[['Handle','Full name','Brand','Description','Total RRP','Total views','Organic views','Amplified views','CPM','Posts','SKUs sent','SKUs covered']];
+  state.influencers.forEach(inf=>{
+    const covered=[...coveredSKUs(inf)];
+    rows.push([
+      inf.handle||'',inf.name||'',inf.brand||'',inf.description||'',
+      inf.rrp||0,totalViews(inf),organicViews(inf),ampViews(inf),
+      calcCPM(inf)?calcCPM(inf).toFixed(2):'',
+      (inf.content||[]).length,
+      (inf.skus||[]).join('; '),covered.join('; ')
+    ]);
+  });
+  downloadCSV(rows,'influence-tracker-export.csv');
+}
+
+function exportInfluencerCSV(infId){
+  const inf=state.influencers.find(x=>x.id===infId);
+  if(!inf)return;
+  const rows=[['Date','Platform','URL','SKUs shown','Views','Likes','Comments','Shares']];
+  (inf.content||[]).forEach(c=>{
+    const snap=latestSnap(c)||{};
+    rows.push([new Date().toLocaleDateString('en-GB'),c.platform,c.url,(c.skus||[]).join('; '),snap.views||0,snap.likes||0,snap.comments||0,snap.shares||0]);
+  });
+  downloadCSV(rows,`${inf.handle||inf.name}-export.csv`);
+}
+
+function downloadCSV(rows,filename){
+  const csv=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);a.download=filename;a.click();
+}
+
+// ─── MODALS ───────────────────────────────────────────────────────────────────
+function openModal(type,id,id2){
+  const mc=document.getElementById('modalContainer');mc.style.display='block';
+  let html='';
+
+  if(type==='addInfluencer'||type==='editInfluencer'){
+    const inf=type==='editInfluencer'?state.influencers.find(x=>x.id===id):null;
+    const skuRows=(inf?.skus||['']).map((s,i)=>{
+      const p=lookupProduct(s);
+      // Try to get stored price — fall back to product DB price
+      const storedPrice=(inf?.skuPrices&&inf.skuPrices[s])!==undefined?inf.skuPrices[s]:(p?p.price:0);
+      return skuInputRow(s,i,storedPrice);
+    }).join('');
+    html=`<div class="modal" style="max-width:600px">
+      <button class="modal-close" onclick="closeModal()">✕</button>
+      <h3>${inf?'Edit influencer':'New influencer'}</h3>
+      <div class="form-group"><label class="form-label">Username / handle *</label><div style="display:flex;align-items:center;gap:6px"><span style="color:var(--text3);font-size:16px">@</span><input class="form-input" id="mHandle" value="${inf?.handle||''}" placeholder="janefitness" style="flex:1"></div><div class="form-hint">This is the primary identifier shown across the app</div></div>
+      <div class="two-col">
+        <div class="form-group"><label class="form-label">Full name</label><input class="form-input" id="mName" value="${inf?.name||''}" placeholder="Jane Smith"></div>
+        <div class="form-group"><label class="form-label">Brand</label><input class="form-input" id="mBrand" value="${inf?.brand||''}" placeholder="ACME Co."></div>
+      </div>
+      <div class="form-group"><label class="form-label">Description</label><textarea class="form-input" id="mDesc" rows="2" placeholder="Lifestyle creator, 500k Instagram followers">${inf?.description||''}</textarea></div>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--r2);padding:14px;margin-bottom:14px">
+        <div class="form-label" style="margin-bottom:10px">🔒 Contact information <span style="font-weight:400;color:var(--text3)">(optional — GDPR protected)</span></div>
+        <div class="two-col">
+          <div class="form-group" style="margin-bottom:10px"><label class="form-label">Email</label><input class="form-input" id="mEmail" value="${inf?.email||''}" placeholder="jane@example.com" type="email"></div>
+          <div class="form-group" style="margin-bottom:10px"><label class="form-label">Phone</label><input class="form-input" id="mPhone" value="${inf?.phone||''}" placeholder="+44 7700 000000" type="tel"></div>
+        </div>
+        <div class="form-group" style="margin-bottom:0"><label class="form-label">Address</label><textarea class="form-input" id="mAddress" rows="2" placeholder="123 High Street, London, SW1A 1AA">${inf?.address||''}</textarea></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Products / SKUs sent</label>
+        <div id="skuList">${skuRows}</div>
+        <button class="btn sm" style="margin-top:8px" onclick="addSKURow()">+ Add product</button>
+        <div class="form-hint">Type a SKU or product name — suggestions appear from the product database. Add manually if not listed.</div>
+        <div style="margin-top:12px;padding:10px 12px;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--r);display:flex;align-items:center;justify-content:space-between">
+          <span style="font-size:12px;color:var(--text2);font-weight:500">Total RRP</span>
+          <span style="font-size:18px;font-weight:700;font-family:var(--mono);color:var(--accent2)" id="skuTotalDisplay">£0.00</span>
+        </div>
+        <div id="mRRP_hidden"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn ghost" onclick="closeModal()">Cancel</button>
+        <button class="btn primary" onclick="${inf?`saveEdit('${inf.id}')`:'saveAdd()'}">${inf?'Save changes':'Add influencer'}</button>
+      </div>
+    </div>`;
+
+  } else if(type==='addContent'){
+    const inf=state.influencers.find(x=>x.id===id);
+    const skuOpts=(inf?.skus||[]).map(s=>`<option value="${s}">${s}</option>`).join('');
+    html=`<div class="modal">
+      <button class="modal-close" onclick="closeModal()">✕</button>
+      <h3>Add content post</h3>
+      <div class="form-group"><label class="form-label">Platform *</label>
+        <select class="form-input" id="mPlatform"><option>YouTube</option><option>Instagram</option><option>TikTok</option><option>Facebook</option></select></div>
+      <div class="form-group"><label class="form-label">Post URL *</label><input class="form-input" id="mUrl" placeholder="https://…"></div>
+      <div class="form-group"><label class="form-label">SKUs featured in this post</label>
+        ${skuOpts?`<select class="form-input" id="mSKUSelect" multiple style="height:100px">${skuOpts}</select><div class="form-hint">Hold Ctrl / Cmd to select multiple</div>`:'<div style="font-size:12px;color:var(--text3)">No SKUs on this influencer\'s profile yet — add them in Edit profile first</div>'}
+      </div>
+      <div class="status-bar info" style="margin-bottom:0">Stats can be auto-fetched after adding, or entered manually via Update stats.</div>
+      <div class="modal-footer">
+        <button class="btn ghost" onclick="closeModal()">Cancel</button>
+        <button class="btn primary" onclick="saveContent('${id}')">Add post</button>
+      </div>
+    </div>`;
+
+  } else if(type==='updateStats'){
+    const inf=state.influencers.find(x=>x.id===id);
+    const c=(inf?.content||[]).find(x=>x.id===id2);
+    const isYT=c?.platform==='YouTube';
+    html=`<div class="modal">
+      <button class="modal-close" onclick="closeModal()">✕</button>
+      <h3>Update stats — <span class="platform-badge ${c?.platform}" style="font-size:12px">${c?.platform}</span></h3>
+      <div class="status-bar info">Each save creates a dated snapshot. Update weekly to build growth history.</div>
+      <div class="two-col">
+        <div class="form-group"><label class="form-label">Views</label><input class="form-input" id="sViews" type="number" placeholder="0"></div>
+        <div class="form-group"><label class="form-label">Likes</label><input class="form-input" id="sLikes" type="number" placeholder="0"></div>
+      </div>
+      <div class="${isYT?'':'two-col'}">
+        <div class="form-group"><label class="form-label">Comments</label><input class="form-input" id="sComments" type="number" placeholder="0"></div>
+        ${!isYT?`<div class="form-group"><label class="form-label">Shares</label><input class="form-input" id="sShares" type="number" placeholder="0"></div>`:''}
+      </div>
+      <div class="modal-footer">
+        <button class="btn ghost" onclick="closeModal()">Cancel</button>
+        <button class="btn primary" onclick="saveStats('${id}','${id2}')">Save snapshot</button>
+      </div>
+    </div>`;
+
+  } else if(type==='addAmplified'){
+    const existingAmp = type==='addAmplified'&&id2 ? (state.influencers.find(x=>x.id===id)?.amplified||[]).find(a=>a.id===id2) : null;
+    html=`<div class="modal">
+      <button class="modal-close" onclick="closeModal()">✕</button>
+      <h3>Add amplified content</h3>
+      <div class="status-bar info">Your own videos using this influencer's content. Views count toward CPM calculation.</div>
+      <div class="form-group"><label class="form-label">Video URL *</label><input class="form-input" id="aUrl" placeholder="https://youtube.com/…" value="${existingAmp?.url||''}"></div>
+      <div class="form-group"><label class="form-label">Platform</label>
+        <select class="form-input" id="aPlatform">
+          <option ${(!existingAmp||existingAmp.platform==='YouTube')?'selected':''}>YouTube</option>
+          <option ${existingAmp?.platform==='Instagram'?'selected':''}>Instagram</option>
+          <option ${existingAmp?.platform==='TikTok'?'selected':''}>TikTok</option>
+          <option ${existingAmp?.platform==='Facebook'?'selected':''}>Facebook</option>
+          <option ${existingAmp?.platform==='Other'?'selected':''}>Other</option>
+        </select>
+      </div>
+      <div class="two-col">
+        <div class="form-group"><label class="form-label">Views</label><input class="form-input" id="aViews" type="number" placeholder="0" value="${existingAmp?.views||''}"></div>
+        <div class="form-group"><label class="form-label">Likes</label><input class="form-input" id="aLikes" type="number" placeholder="0" value="${existingAmp?.likes||''}"></div>
+      </div>
+      <div class="two-col">
+        <div class="form-group"><label class="form-label">Comments</label><input class="form-input" id="aComments" type="number" placeholder="0" value="${existingAmp?.comments||''}"></div>
+        <div class="form-group"><label class="form-label">Shares</label><input class="form-input" id="aShares" type="number" placeholder="0" value="${existingAmp?.shares||''}"></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Follower gain <span style="font-weight:400;color:var(--text3)">(attributed to this video)</span></label>
+        <input class="form-input" id="aFollowers" type="number" placeholder="0" value="${existingAmp?.followerGain||''}">
+        <div class="form-hint">Followers gained on your brand account during/after this video's publication</div>
+      </div>
+      <div class="form-group"><label class="form-label">Notes</label><input class="form-input" id="aNotes" placeholder="Optional — e.g. boosted post, seasonal spike…" value="${existingAmp?.notes||''}"></div>
+      <div class="modal-footer">
+        <button class="btn ghost" onclick="closeModal()">Cancel</button>
+        <button class="btn primary" onclick="saveAmplified('${id}')">Add</button>
+      </div>
+    </div>`;
+  }
+
+  mc.innerHTML=`<div class="modal-backdrop">${html}</div>`;
+  // Initialise SKU total display after render
+  setTimeout(()=>{ if(typeof recalcSKUTotal==='function') recalcSKUTotal(); },50);
+}
+
+// ─── SKU AUTOCOMPLETE & PRICING ──────────────────────────────────────────────
+function skuInputRow(val, idx, price){
+  const p = lookupProduct(val);
+  const resolvedPrice = price !== undefined ? price : (p ? p.price : 0);
+  const resolvedTitle = p ? p.title : '';
+  return `<div class="sku-row" id="skuRow_${idx}" style="margin-bottom:8px;position:relative">
+    <div style="display:flex;gap:6px;align-items:flex-start">
+      <div style="flex:1;position:relative">
+        <input class="form-input sku-input" data-idx="${idx}" value="${val}"
+          placeholder="Type SKU or product name…"
+          oninput="onSKUInput(this)"
+          onblur="onSKUBlur(this)"
+          onfocus="onSKUInput(this)"
+          style="width:100%"
+          autocomplete="off">
+        <div class="sku-dropdown" id="skuDrop_${idx}" style="display:none;position:absolute;top:100%;left:0;right:0;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--r);z-index:9999;max-height:200px;overflow-y:auto;box-shadow:0 8px 24px rgba(0,0,0,.4)"></div>
+      </div>
+      <input class="form-input sku-price" data-idx="${idx}" type="number" step="0.01" min="0"
+        value="${resolvedPrice || ''}"
+        placeholder="£ price"
+        oninput="recalcSKUTotal()"
+        style="width:90px;flex-shrink:0">
+      <button class="btn sm ghost" onclick="removeSKURow('${idx}')" style="flex-shrink:0;padding:7px 10px">✕</button>
+    </div>
+    <div class="sku-title-hint" id="skuHint_${idx}" style="font-size:11px;color:var(--text3);margin-top:3px;margin-left:2px;min-height:14px">${resolvedTitle}</div>
+  </div>`;
+}
+
+function addSKURow(){
+  const list=document.getElementById('skuList');
+  const idx=Date.now();
+  const div=document.createElement('div');
+  div.innerHTML=skuInputRow('',idx,0);
+  list.appendChild(div.firstElementChild);
+  // Focus the new input
+  const input=list.lastElementChild.querySelector('.sku-input');
+  if(input) input.focus();
+}
+
+function removeSKURow(idx){
+  const row=document.getElementById('skuRow_'+idx);
+  if(row){row.remove();recalcSKUTotal();}
+}
+
+function getSKUs(){
+  return [...document.querySelectorAll('#skuList .sku-input')]
+    .map(i=>i.value.trim()).filter(Boolean);
+}
+
+function getSKUPrices(){
+  const rows=[...document.querySelectorAll('#skuList .sku-row')];
+  const prices={};
+  rows.forEach(row=>{
+    const sku=(row.querySelector('.sku-input')?.value||'').trim();
+    const price=parseFloat(row.querySelector('.sku-price')?.value||0);
+    if(sku) prices[sku]=price;
+  });
+  return prices;
+}
+
+function calcSKUTotal(){
+  return [...document.querySelectorAll('#skuList .sku-price')]
+    .reduce((sum,i)=>sum+parseFloat(i.value||0),0);
+}
+
+function recalcSKUTotal(){
+  const total=calcSKUTotal();
+  const el=document.getElementById('skuTotalDisplay');
+  if(el) el.textContent='£'+total.toFixed(2);
+}
+
+let _skuBlurTimer=null;
+
+function onSKUInput(input){
+  const idx=input.dataset.idx;
+  const query=input.value.trim().toLowerCase();
+  const drop=document.getElementById('skuDrop_'+idx);
+  if(!drop) return;
+
+  if(query.length<1){drop.style.display='none';return;}
+
+  // Match SKU prefix first, then title contains
+  const matches=PRODUCT_LIST.filter(p=>
+    p.sku.toLowerCase().startsWith(query)||
+    p.sku.toLowerCase().includes(query)||
+    p.title.toLowerCase().includes(query)
+  ).slice(0,12);
+
+  if(!matches.length){drop.style.display='none';return;}
+
+  drop.innerHTML=matches.map(p=>`
+    <div class="sku-option" onmousedown="selectSKU('${idx}','${p.sku.replace(/'/g,"\'")}',${p.price})"
+      style="padding:8px 12px;cursor:pointer;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <div>
+        <div style="font-size:12px;font-weight:600;color:var(--text);font-family:var(--mono)">${p.sku}</div>
+        <div style="font-size:11px;color:var(--text3);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:280px">${p.title}</div>
+      </div>
+      <div style="font-size:12px;font-weight:600;color:var(--accent2);white-space:nowrap">£${p.price.toFixed(2)}</div>
+    </div>`).join('');
+
+  // Hover style
+  drop.querySelectorAll('.sku-option').forEach(el=>{
+    el.addEventListener('mouseenter',()=>el.style.background='var(--bg4)');
+    el.addEventListener('mouseleave',()=>el.style.background='');
+  });
+
+  drop.style.display='block';
+}
+
+function onSKUBlur(input){
+  const idx=input.dataset.idx;
+  // Delay hide so mousedown on option fires first
+  _skuBlurTimer=setTimeout(()=>{
+    const drop=document.getElementById('skuDrop_'+idx);
+    if(drop) drop.style.display='none';
+    // Auto-fill price if SKU matches exactly and price is empty
+    const sku=input.value.trim();
+    const product=lookupProduct(sku);
+    if(product){
+      updateSKUHint(idx, product.title);
+      const priceInput=document.querySelector('#skuRow_'+idx+' .sku-price');
+      if(priceInput && (!priceInput.value||parseFloat(priceInput.value)===0)){
+        priceInput.value=product.price.toFixed(2);
+        recalcSKUTotal();
+      }
+    } else {
+      updateSKUHint(idx,'Not in product database — price entered manually');
+    }
+    recalcSKUTotal();
+  },200);
+}
+
+function selectSKU(idx, sku, price){
+  clearTimeout(_skuBlurTimer);
+  const input=document.querySelector('#skuRow_'+idx+' .sku-input');
+  const priceInput=document.querySelector('#skuRow_'+idx+' .sku-price');
+  const drop=document.getElementById('skuDrop_'+idx);
+  if(input) input.value=sku;
+  if(priceInput) priceInput.value=price.toFixed(2);
+  if(drop) drop.style.display='none';
+  const product=lookupProduct(sku);
+  if(product) updateSKUHint(idx, product.title);
+  recalcSKUTotal();
+}
+
+function updateSKUHint(idx, text){
+  const hint=document.getElementById('skuHint_'+idx);
+  if(hint) hint.textContent=text;
+}
+
+// Backdrop click-to-close intentionally disabled — use X or Cancel/button only
+function closeModal(){const mc=document.getElementById('modalContainer');mc.style.display='none';mc.innerHTML='';}
+
+function saveAdd(){
+  const handle=document.getElementById('mHandle').value.trim();
+  if(!handle){toast('Handle is required','error');return;}
+  const inf={id:uid(),handle,name:document.getElementById('mName').value.trim(),brand:document.getElementById('mBrand').value.trim(),description:document.getElementById('mDesc').value.trim(),email:document.getElementById('mEmail').value.trim(),phone:document.getElementById('mPhone').value.trim(),address:document.getElementById('mAddress').value.trim(),skus:getSKUs(),skuPrices:getSKUPrices(),rrp:calcSKUTotal(),content:[],amplified:[]};
+  state.influencers.push(inf);state.selectedId=inf.id;document.body.dataset.page='influencer';
+  saveLocal();debouncedSync();closeModal();renderAll();toast('Influencer added ✓','success');
+}
+
+function saveEdit(id){
+  const inf=state.influencers.find(x=>x.id===id);if(!inf)return;
+  const handle=document.getElementById('mHandle').value.trim();
+  if(!handle){toast('Handle is required','error');return;}
+  inf.handle=handle;inf.name=document.getElementById('mName').value.trim();inf.brand=document.getElementById('mBrand').value.trim();inf.description=document.getElementById('mDesc').value.trim();inf.email=document.getElementById('mEmail').value.trim();inf.phone=document.getElementById('mPhone').value.trim();inf.address=document.getElementById('mAddress').value.trim();inf.skus=getSKUs();inf.skuPrices=getSKUPrices();inf.rrp=calcSKUTotal();
+  saveLocal();debouncedSync();closeModal();renderAll();toast('Saved ✓','success');
+}
+
+function saveContent(infId){
+  const url=document.getElementById('mUrl').value.trim();
+  if(!url){toast('URL is required','error');return;}
+  const inf=state.influencers.find(x=>x.id===infId);if(!inf)return;
+  const sel=document.getElementById('mSKUSelect');
+  const skus=sel?[...sel.selectedOptions].map(o=>o.value):[];
+  inf.content=inf.content||[];
+  inf.content.push({id:uid(),platform:document.getElementById('mPlatform').value,url,skus,snapshots:[]});
+  saveLocal();debouncedSync();closeModal();renderInfluencer('content');toast('Post added ✓','success');
+}
+
+function saveStats(infId,cId){
+  const inf=state.influencers.find(x=>x.id===infId);if(!inf)return;
+  const c=(inf.content||[]).find(x=>x.id===cId);if(!c)return;
+  const snap={date:new Date().toISOString(),views:parseInt(document.getElementById('sViews').value)||0,likes:parseInt(document.getElementById('sLikes').value)||0,comments:parseInt(document.getElementById('sComments').value)||0};
+  const sh=document.getElementById('sShares');if(sh)snap.shares=parseInt(sh.value)||0;
+  c.snapshots=c.snapshots||[];c.snapshots.push(snap);
+  saveLocal();debouncedSync();closeModal();renderInfluencer('content');toast('Snapshot saved ✓','success');
+}
+
+function saveAmplified(infId){
+  const url=document.getElementById('aUrl').value.trim();if(!url){toast('URL required','error');return;}
+  const inf=state.influencers.find(x=>x.id===infId);if(!inf)return;
+  inf.amplified=inf.amplified||[];
+  inf.amplified.push({
+    id:uid(),
+    url,
+    platform:document.getElementById('aPlatform')?.value||'YouTube',
+    views:parseInt(document.getElementById('aViews').value)||0,
+    likes:parseInt(document.getElementById('aLikes').value)||0,
+    comments:parseInt(document.getElementById('aComments').value)||0,
+    shares:parseInt(document.getElementById('aShares').value)||0,
+    followerGain:parseInt(document.getElementById('aFollowers').value)||0,
+    notes:document.getElementById('aNotes')?.value.trim()||'',
+    addedAt:new Date().toISOString()
+  });
+  saveLocal();debouncedSync();closeModal();renderInfluencer('amplified');toast('Amplified content added ✓','success');
+}
+
+function deleteInfluencer(id){
+  if(!confirm('Delete this influencer and all their data?'))return;
+  state.influencers=state.influencers.filter(x=>x.id!==id);state.selectedId=null;
+  saveLocal();debouncedSync();showPage('overview');toast('Deleted','');
+}
+
+function deleteContent(infId,cId){
+  const inf=state.influencers.find(x=>x.id===infId);if(!inf)return;
+  inf.content=(inf.content||[]).filter(c=>c.id!==cId);
+  saveLocal();debouncedSync();renderInfluencer('content');
+}
+
+function deleteAmplified(infId,aId){
+  const inf=state.influencers.find(x=>x.id===infId);if(!inf)return;
+  inf.amplified=(inf.amplified||[]).filter(a=>a.id!==aId);
+  saveLocal();debouncedSync();renderInfluencer('amplified');
+}
+
+function uploadContract(infId,input){
+  const file=input.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    const inf=state.influencers.find(x=>x.id===infId);
+    if(inf){
+      inf.contracts=inf.contracts||[];
+      // Migrate legacy single contract
+      if(inf.contract&&!inf.contracts.length){
+        inf.contracts.push({id:uid(),name:inf.contractName||'Contract',data:inf.contract});
+        delete inf.contract; delete inf.contractName;
+      }
+      inf.contracts.push({id:uid(),name:file.name,data:e.target.result});
+      saveLocal();debouncedSync();renderInfluencer('profile');
+      toast('Contract uploaded ✓ ('+inf.contracts.length+' total)','success');
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
+function removeContract(infId,contractId){
+  const inf=state.influencers.find(x=>x.id===infId);
+  if(inf){
+    if(contractId){
+      inf.contracts=(inf.contracts||[]).filter(c=>c.id!==contractId);
+    } else {
+      // Legacy fallback
+      delete inf.contract; delete inf.contractName;
+    }
+    saveLocal();debouncedSync();renderInfluencer('profile');
+    toast('Contract removed','');
+  }
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+loadLocal();
+document.body.dataset.page='overview';
+renderAll();
+
+if(state.settings.sheetsSyncEnabled&&state.settings.sheetsUrl){
+  setTimeout(()=>pullFromSheets(false),800);
+}
+</script>
+</body>
+</html>
